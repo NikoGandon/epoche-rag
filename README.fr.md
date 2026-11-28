@@ -4,7 +4,7 @@
 
 > **ἐποχή** (*épochè*) : chez les sceptiques grecs, la suspension du jugement faute de preuve suffisante. **Épochè est la porte d'abstention calibrée qui se place avant le G de RAG.**
 
-**En bref** — Sans LLM, un score de recherche ne permet pas de certifier des réponses à faible risque sur SciFact : les portes certifiées ne répondent qu'à 0–5 % des questions répondables (en médiane), tandis que les seuils non certifiés atteignent ~25 % mais dépassent la cible de 5 % d'erreurs sur de nombreux découpages. Le goulot d'étranglement vient du nombre d'exemples indépendants sans réponse, pas du modèle.
+**En bref** — Sans LLM, un score de recherche ne permet pas de certifier des réponses à faible risque sur SciFact : les portes certifiées ne répondent qu'à 0–5 % des questions répondables (en médiane), tandis que les seuils non certifiés atteignent ~25 % mais dépassent la cible de 5 % d'erreurs sur de nombreux découpages. L'écart entre les deux vient du faible nombre d'exemples indépendants sans réponse ; le plafond d'environ 25 % vient, lui, du signal de recherche.
 
 **Jusqu'où un moteur de recherche peut-il savoir qu'il n'a pas la réponse, sans LLM ?**
 Sur BEIR SciFact (172 composantes connexes sans réponse réparties de manière disjointe sur 200 graines aléatoires : 115 en calibration / 57 en évaluation, zéro composante partagée, 211 questions `test` avec réponse) :

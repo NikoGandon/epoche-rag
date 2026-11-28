@@ -4,7 +4,7 @@
 
 > **ἐποχή** (*épochè*): in Greek skepticism, suspending judgment when evidence is insufficient. **Épochè is the calibrated abstention gate before the G in RAG.**
 
-**TL;DR** — Without an LLM, a retrieval score cannot certify low-risk answers on SciFact: certified gates answer only 0–5% of answerable questions (median), while uncertified thresholds answer ~25% but exceed the 5% error target in many splits. The bottleneck is the number of independent unanswerable examples, not the model.
+**TL;DR** — Without an LLM, a retrieval score cannot certify low-risk answers on SciFact: certified gates answer only 0–5% of answerable questions (median), while uncertified thresholds answer ~25% but exceed the 5% error target in many splits. The gap between the two comes from the small number of independent unanswerable examples; the ~25% ceiling itself comes from the retrieval signal.
 
 **How far can a search engine know it cannot answer, without an LLM?**
 On BEIR SciFact (172 independent unanswerable connected components partitioned disjointly across 200 random seeds: 115 cal / 57 eval, zero component overlap, 211 answerable test queries):
