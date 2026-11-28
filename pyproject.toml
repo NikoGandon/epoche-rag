@@ -6,6 +6,7 @@ build-backend = "hatchling.build"
 name = "epoche"
 version = "0.1.0"
 description = "Hybrid RAG search engine with non-LLM calibrated abstention evaluated on BEIR SciFact."
+license = { text = "MIT" }
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [

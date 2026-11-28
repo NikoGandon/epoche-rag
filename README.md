@@ -1,6 +1,53 @@
-# epoche-rag
+# Épochè (`epoche-rag`)
 
-Moteur de recherche hybride (`pgvector` HNSW + `bm25s` + RRF + cross-encoder) qui **s'abstient de répondre dans le code, sans LLM**, lorsqu'il ne trouve pas de preuve suffisante. Évalué sur **BEIR SciFact** (annotations humaines).
+> **ἐποχή** (*épochè*) : chez les sceptiques grecs, la suspension du jugement faute de preuve suffisante.
+
+Moteur de recherche hybride (`pgvector` HNSW + `bm25s` + RRF + cross-encoder) qui **s'abstient de répondre dans le code, sans LLM**, lorsqu'il ne trouve pas de preuve suffisante. Évalué sur **BEIR SciFact** (annotations humaines), avec un seuil d'abstention calibré sur `train` et mesuré une seule fois sur `test`.
+
+## En bref
+
+1. **L'hybride RRF est le meilleur compromis** : `nDCG@10 = 0,722`, soit `+3,6 pts` sur BM25 (IC 95 % `[+1,5 ; +5,6]`), pour `~8 ms`. Aucun des deux cross-encoders testés ne fait mieux (`MiniLM` : `-2,0 pts` ; `bge-reranker-base` : `+0,1 pt` pour 110× la latence).
+2. **L'abstention hors LLM fonctionne, mais dépasse sa cible** : avec un seuil gelé sur `train`, **85,5 %** des réponses données sur `test` sont appuyées par un document pertinent (`59/69`), pour `28,9 %` de questions répondues. Le taux de réponses à tort monte à `9,0 %` (IC `[3,6 ; 15,4]`) contre `5 %` visés.
+3. **Le score de recherche seul ne suffit pas** : AUROC `≈ 0,70`. Une question sans réponse ressemble trop aux résumés voisins du corpus. La suite logique est une vérification sémantique (NLI), pas un meilleur seuil.
+
+Les résultats négatifs sont conservés et détaillés ci-dessous et dans [`docs/decisions.md`](docs/decisions.md).
+
+## Exemple
+
+Après `make reproduce` puis `make api` (voir [§ 6](#6-reproductibilité)) :
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/v1/query \
+  -H 'Content-Type: application/json' \
+  -d '{"query": "ADAR1 binds to Dicer to cleave pre-miRNA.", "top_k": 1}'
+```
+
+```jsonc
+// extrait de la réponse
+{
+  "status": "ANSWERABLE",
+  "score": 0.9986,
+  "threshold": 0.9629,
+  "passages": [
+    {"doc_id": "5953485", "title": "ADAR1 Forms a Complex with Dicer to Promote MicroRNA Processing and RNA-Induced Gene Silencing", "text": "..."}
+  ]
+}
+```
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/v1/query \
+  -H 'Content-Type: application/json' \
+  -d '{"query": "Vitamin D supplementation prevents fractures in elderly women.", "top_k": 1}'
+```
+
+```jsonc
+// extrait de la réponse
+{"status": "ABSTAINED", "score": 0.4755, "threshold": 0.9629, "passages": []}
+```
+
+Le corpus contient des résumés voisins (carence en vitamine D, fractures sous bisphosphonates), mais aucun ne traite la question : le système s'abstient au lieu de citer un passage proche.
+
+`ANSWERABLE` signifie « un passage pertinent existe », **pas** « l'affirmation est vraie » : *ALDH1 expression is associated with better breast cancer outcomes* et sa négation (*poorer prognosis*) passent toutes deux la porte avec le même résumé. Trancher le sens relève de l'étape suivante (NLI).
 
 ---
 
@@ -8,14 +55,7 @@ Moteur de recherche hybride (`pgvector` HNSW + `bm25s` + RRF + cross-encoder) qu
 
 - **Corpus** : 5 183 résumés scientifiques biomédicaux (1 passage = 1 résumé `title + text`, sans chunking).
 - **Splits** : `train` (`809` requêtes, `919` jugements) pour la calibration et la sélection ; `test` (`300` requêtes, `339` jugements) pour les mesures finales uniquement.
-
-| Fichier | SHA-256 |
-|---|---|
-| `scifact.zip` | `536e14446a0ba56ed1398ab1055f39fe852686ecad24a6306c80c490fa8e0165` |
-| `scifact/corpus.jsonl` | `dec31c8182f3d744c7d2c09423756fd1d17cbef75808db13ba01cc0aab4d1ac6` |
-| `scifact/queries.jsonl` | `8ff84a7c903f722981cd8d595c022660140c51867b27608a6d4910db86080313` |
-| `scifact/qrels/train.tsv` | `a53f2114831916c096b6c37d9e54da68cef4efdcdbd5ed46533601af972acf1d` |
-| `scifact/qrels/test.tsv` | `0864bb985e0ca2367ba217977e72004d549054b2b06666ed9d4825ac7c21284c` |
+- **Intégrité** : sommes SHA-256 des fichiers dans la section [Reproductibilité](#6-reproductibilité).
 
 ---
 
@@ -116,7 +156,7 @@ Moteur de recherche hybride (`pgvector` HNSW + `bm25s` + RRF + cross-encoder) qu
 
 ---
 
-## 6. Reproduire en une commande
+## 6. Reproductibilité
 
 Prérequis : Docker (ou OrbStack) et [`uv`](https://docs.astral.sh/uv/).
 
@@ -130,4 +170,24 @@ Lancer l'API après l'indexation :
 make api
 ```
 
+Sommes de contrôle des données téléchargées :
+
+| Fichier | SHA-256 |
+|---|---|
+| `scifact.zip` | `536e14446a0ba56ed1398ab1055f39fe852686ecad24a6306c80c490fa8e0165` |
+| `scifact/corpus.jsonl` | `dec31c8182f3d744c7d2c09423756fd1d17cbef75808db13ba01cc0aab4d1ac6` |
+| `scifact/queries.jsonl` | `8ff84a7c903f722981cd8d595c022660140c51867b27608a6d4910db86080313` |
+| `scifact/qrels/train.tsv` | `a53f2114831916c096b6c37d9e54da68cef4efdcdbd5ed46533601af972acf1d` |
+| `scifact/qrels/test.tsv` | `0864bb985e0ca2367ba217977e72004d549054b2b06666ed9d4825ac7c21284c` |
+
 Détail des choix techniques et résultats négatifs : [`docs/decisions.md`](docs/decisions.md).
+
+---
+
+## Projet lié
+
+[Mêtis D0](https://github.com/NikoGandon/metis-d0) audite des documents avec des agents LLM dont chaque citation est vérifiée mot pour mot avant tout jugement. Épochè traite l'étape d'avant : décider, sans LLM, s'il existe de quoi répondre.
+
+## Licence
+
+[MIT](LICENSE)

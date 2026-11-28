@@ -46,13 +46,20 @@ def compute_content_hash(title: str, text: str) -> str:
 
 
 def connect(database_url: str, *, with_vector: bool = True) -> psycopg.Connection[Any]:
-    """Open a psycopg connection and optionally register the pgvector adapter."""
+    """Open a psycopg connection and optionally register the pgvector adapter.
+
+    ``CREATE EXTENSION`` only runs when the ``vector`` type is missing (fresh
+    database), so ordinary per-request connections issue no DDL.
+    """
     conn = psycopg.connect(database_url)
     if with_vector:
-        with conn.cursor() as cur:
-            cur.execute("CREATE EXTENSION IF NOT EXISTS vector")
-        conn.commit()
-        register_vector(conn)
+        try:
+            register_vector(conn)
+        except psycopg.ProgrammingError:
+            conn.rollback()
+            conn.execute("CREATE EXTENSION IF NOT EXISTS vector")
+            conn.commit()
+            register_vector(conn)
     return conn
 
 

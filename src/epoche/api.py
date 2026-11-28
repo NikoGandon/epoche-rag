@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import threading
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -46,6 +47,9 @@ class SearchEngine:
         self._embedder = embedder
         self._bm25 = bm25
         self._reranker = reranker
+        # FastAPI runs sync endpoints in a thread pool; PyStemmer (BM25) and the
+        # torch models are not guaranteed thread-safe, so inference is serialized.
+        self._inference_lock = threading.Lock()
 
     @classmethod
     def from_settings(cls, settings: Settings | None = None) -> SearchEngine:
@@ -73,6 +77,14 @@ class SearchEngine:
         return HealthResponse(status="ok", database="ok", document_count=doc_count)
 
     def search(self, request: SearchRequest) -> SearchResponse:
+        with self._inference_lock:
+            return self._search_unlocked(request)
+
+    def query(self, request: QueryRequest) -> QueryResponse:
+        with self._inference_lock:
+            return self._query_unlocked(request)
+
+    def _search_unlocked(self, request: SearchRequest) -> SearchResponse:
         t_start = time.perf_counter()
         embedding_ms: float | None = None
         dense_ms: float | None = None
@@ -132,7 +144,7 @@ class SearchEngine:
             ),
         )
 
-    def query(self, request: QueryRequest) -> QueryResponse:
+    def _query_unlocked(self, request: QueryRequest) -> QueryResponse:
         t_start = time.perf_counter()
         candidates_k = self._settings.retrieval_candidates
 
