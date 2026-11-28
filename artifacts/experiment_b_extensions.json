@@ -1,0 +1,5972 @@
+{
+  "experiment": "B_abstention_extensions",
+  "dataset": "BEIR SciFact (reduced zero-leakage corpus)",
+  "index_name": "scifact_abstention",
+  "corpus_size": 4979,
+  "alpha": 0.05,
+  "delta": 0.05,
+  "hardware": {
+    "cpu": "Apple M5",
+    "os": "Darwin 27.2.0",
+    "python": "3.12.16",
+    "accelerator": "mps"
+  },
+  "conformal_ltt": {
+    "dense_cosine": {
+      "single_gate_m1": {
+        "calibration": {
+          "threshold": 0.8428447842597961,
+          "empirical_far": 0.02564102564102564,
+          "clopper_pearson_ucb": 0.049978391232913644,
+          "alpha": 0.05,
+          "delta": 0.05,
+          "num_hypotheses": 1,
+          "n_calibration": 234,
+          "false_answers": 6,
+          "certified": true
+        },
+        "train_metrics": {
+          "false_answer_rate": 0.02564102564102564,
+          "coverage": 0.19652173913043477,
+          "supported_answer_rate": 0.19130434782608696,
+          "abstention_f1": 0.4935064935064935
+        },
+        "test_summary": {
+          "metrics_ci95": {
+            "false_answer_rate": {
+              "estimate": 0.0225,
+              "ci95_lower": 0.0,
+              "ci95_upper": 0.0575
+            },
+            "coverage": {
+              "estimate": 0.1991,
+              "ci95_lower": 0.1472,
+              "ci95_upper": 0.2545
+            },
+            "supported_answer_rate": {
+              "estimate": 0.1943,
+              "ci95_lower": 0.1429,
+              "ci95_upper": 0.2488
+            },
+            "global_answer_precision": {
+              "estimate": 0.9318,
+              "ci95_lower": 0.8478,
+              "ci95_upper": 1.0
+            },
+            "abstention_f1": {
+              "estimate": 0.5043,
+              "ci95_lower": 0.4389,
+              "ci95_upper": 0.5667
+            }
+          },
+          "descriptive_auroc": 0.7164,
+          "risk_coverage_curve": [
+            {
+              "answered_fraction": 0.1,
+              "threshold_at_point": 0.8568,
+              "unsupported_risk": 0.0667,
+              "false_answer_rate": 0.0112,
+              "answerable_coverage": 0.1374
+            },
+            {
+              "answered_fraction": 0.2,
+              "threshold_at_point": 0.836,
+              "unsupported_risk": 0.0833,
+              "false_answer_rate": 0.0449,
+              "answerable_coverage": 0.2654
+            },
+            {
+              "answered_fraction": 0.3,
+              "threshold_at_point": 0.8176,
+              "unsupported_risk": 0.1333,
+              "false_answer_rate": 0.0899,
+              "answerable_coverage": 0.3886
+            },
+            {
+              "answered_fraction": 0.4,
+              "threshold_at_point": 0.7964,
+              "unsupported_risk": 0.1833,
+              "false_answer_rate": 0.1573,
+              "answerable_coverage": 0.5024
+            },
+            {
+              "answered_fraction": 0.5,
+              "threshold_at_point": 0.7835,
+              "unsupported_risk": 0.24,
+              "false_answer_rate": 0.2472,
+              "answerable_coverage": 0.6066
+            },
+            {
+              "answered_fraction": 0.6,
+              "threshold_at_point": 0.7693,
+              "unsupported_risk": 0.2833,
+              "false_answer_rate": 0.382,
+              "answerable_coverage": 0.6919
+            },
+            {
+              "answered_fraction": 0.7,
+              "threshold_at_point": 0.7596,
+              "unsupported_risk": 0.3143,
+              "false_answer_rate": 0.5169,
+              "answerable_coverage": 0.7773
+            },
+            {
+              "answered_fraction": 0.8,
+              "threshold_at_point": 0.7423,
+              "unsupported_risk": 0.3625,
+              "false_answer_rate": 0.6742,
+              "answerable_coverage": 0.8531
+            },
+            {
+              "answered_fraction": 0.9,
+              "threshold_at_point": 0.7091,
+              "unsupported_risk": 0.4,
+              "false_answer_rate": 0.8652,
+              "answerable_coverage": 0.9147
+            },
+            {
+              "answered_fraction": 1.0,
+              "threshold_at_point": 0.6093,
+              "unsupported_risk": 0.4233,
+              "false_answer_rate": 1.0,
+              "answerable_coverage": 1.0
+            }
+          ],
+          "outcome_counts": {
+            "supported_answer": 41,
+            "unsupported_answer_total": 3,
+            "unsupported_answer_on_answerable": 1,
+            "false_answer_on_unanswerable": 2,
+            "abstained_total": 256,
+            "abstained_correct_unanswerable": 87,
+            "abstained_missed_answerable": 169
+          }
+        }
+      },
+      "bonferroni_m3": {
+        "calibration": {
+          "threshold": 0.8621343024728965,
+          "empirical_far": 0.017094017094017096,
+          "clopper_pearson_ucb": 0.04570803502523003,
+          "alpha": 0.05,
+          "delta": 0.05,
+          "num_hypotheses": 3,
+          "n_calibration": 234,
+          "false_answers": 4,
+          "certified": true
+        },
+        "train_metrics": {
+          "false_answer_rate": 0.017094017094017096,
+          "coverage": 0.10434782608695652,
+          "supported_answer_rate": 0.10086956521739131,
+          "abstention_f1": 0.4698672114402451
+        },
+        "test_summary": {
+          "metrics_ci95": {
+            "false_answer_rate": {
+              "estimate": 0.0112,
+              "ci95_lower": 0.0,
+              "ci95_upper": 0.037
+            },
+            "coverage": {
+              "estimate": 0.1232,
+              "ci95_lower": 0.0806,
+              "ci95_upper": 0.1691
+            },
+            "supported_answer_rate": {
+              "estimate": 0.1185,
+              "ci95_lower": 0.0766,
+              "ci95_upper": 0.1635
+            },
+            "global_answer_precision": {
+              "estimate": 0.9259,
+              "ci95_lower": 0.8095,
+              "ci95_upper": 1.0
+            },
+            "abstention_f1": {
+              "estimate": 0.4862,
+              "ci95_lower": 0.4223,
+              "ci95_upper": 0.5474
+            }
+          },
+          "descriptive_auroc": 0.7164,
+          "risk_coverage_curve": [
+            {
+              "answered_fraction": 0.1,
+              "threshold_at_point": 0.8568,
+              "unsupported_risk": 0.0667,
+              "false_answer_rate": 0.0112,
+              "answerable_coverage": 0.1374
+            },
+            {
+              "answered_fraction": 0.2,
+              "threshold_at_point": 0.836,
+              "unsupported_risk": 0.0833,
+              "false_answer_rate": 0.0449,
+              "answerable_coverage": 0.2654
+            },
+            {
+              "answered_fraction": 0.3,
+              "threshold_at_point": 0.8176,
+              "unsupported_risk": 0.1333,
+              "false_answer_rate": 0.0899,
+              "answerable_coverage": 0.3886
+            },
+            {
+              "answered_fraction": 0.4,
+              "threshold_at_point": 0.7964,
+              "unsupported_risk": 0.1833,
+              "false_answer_rate": 0.1573,
+              "answerable_coverage": 0.5024
+            },
+            {
+              "answered_fraction": 0.5,
+              "threshold_at_point": 0.7835,
+              "unsupported_risk": 0.24,
+              "false_answer_rate": 0.2472,
+              "answerable_coverage": 0.6066
+            },
+            {
+              "answered_fraction": 0.6,
+              "threshold_at_point": 0.7693,
+              "unsupported_risk": 0.2833,
+              "false_answer_rate": 0.382,
+              "answerable_coverage": 0.6919
+            },
+            {
+              "answered_fraction": 0.7,
+              "threshold_at_point": 0.7596,
+              "unsupported_risk": 0.3143,
+              "false_answer_rate": 0.5169,
+              "answerable_coverage": 0.7773
+            },
+            {
+              "answered_fraction": 0.8,
+              "threshold_at_point": 0.7423,
+              "unsupported_risk": 0.3625,
+              "false_answer_rate": 0.6742,
+              "answerable_coverage": 0.8531
+            },
+            {
+              "answered_fraction": 0.9,
+              "threshold_at_point": 0.7091,
+              "unsupported_risk": 0.4,
+              "false_answer_rate": 0.8652,
+              "answerable_coverage": 0.9147
+            },
+            {
+              "answered_fraction": 1.0,
+              "threshold_at_point": 0.6093,
+              "unsupported_risk": 0.4233,
+              "false_answer_rate": 1.0,
+              "answerable_coverage": 1.0
+            }
+          ],
+          "outcome_counts": {
+            "supported_answer": 25,
+            "unsupported_answer_total": 2,
+            "unsupported_answer_on_answerable": 1,
+            "false_answer_on_unanswerable": 1,
+            "abstained_total": 273,
+            "abstained_correct_unanswerable": 88,
+            "abstained_missed_answerable": 185
+          }
+        }
+      }
+    },
+    "cross_encoder_bge_base": {
+      "single_gate_m1": {
+        "calibration": {
+          "threshold": 0.9785280823707581,
+          "empirical_far": 0.02564102564102564,
+          "clopper_pearson_ucb": 0.049978391232913644,
+          "alpha": 0.05,
+          "delta": 0.05,
+          "num_hypotheses": 1,
+          "n_calibration": 234,
+          "false_answers": 6,
+          "certified": true
+        },
+        "train_metrics": {
+          "false_answer_rate": 0.02564102564102564,
+          "coverage": 0.2608695652173913,
+          "supported_answer_rate": 0.25217391304347825,
+          "abstention_f1": 0.5140924464487034
+        },
+        "test_summary": {
+          "metrics_ci95": {
+            "false_answer_rate": {
+              "estimate": 0.0337,
+              "ci95_lower": 0.0,
+              "ci95_upper": 0.0761
+            },
+            "coverage": {
+              "estimate": 0.2417,
+              "ci95_lower": 0.1852,
+              "ci95_upper": 0.3009
+            },
+            "supported_answer_rate": {
+              "estimate": 0.2417,
+              "ci95_lower": 0.1852,
+              "ci95_upper": 0.3009
+            },
+            "global_answer_precision": {
+              "estimate": 0.9444,
+              "ci95_lower": 0.875,
+              "ci95_upper": 1.0
+            },
+            "abstention_f1": {
+              "estimate": 0.5134,
+              "ci95_lower": 0.4473,
+              "ci95_upper": 0.5756
+            }
+          },
+          "descriptive_auroc": 0.7009,
+          "risk_coverage_curve": [
+            {
+              "answered_fraction": 0.1,
+              "threshold_at_point": 0.9961,
+              "unsupported_risk": 0.0,
+              "false_answer_rate": 0.0,
+              "answerable_coverage": 0.1422
+            },
+            {
+              "answered_fraction": 0.2,
+              "threshold_at_point": 0.9757,
+              "unsupported_risk": 0.1,
+              "false_answer_rate": 0.0562,
+              "answerable_coverage": 0.2607
+            },
+            {
+              "answered_fraction": 0.3,
+              "threshold_at_point": 0.907,
+              "unsupported_risk": 0.1444,
+              "false_answer_rate": 0.1124,
+              "answerable_coverage": 0.3791
+            },
+            {
+              "answered_fraction": 0.4,
+              "threshold_at_point": 0.7696,
+              "unsupported_risk": 0.2,
+              "false_answer_rate": 0.1685,
+              "answerable_coverage": 0.4976
+            },
+            {
+              "answered_fraction": 0.5,
+              "threshold_at_point": 0.5808,
+              "unsupported_risk": 0.24,
+              "false_answer_rate": 0.2697,
+              "answerable_coverage": 0.5972
+            },
+            {
+              "answered_fraction": 0.6,
+              "threshold_at_point": 0.3592,
+              "unsupported_risk": 0.2889,
+              "false_answer_rate": 0.382,
+              "answerable_coverage": 0.6919
+            },
+            {
+              "answered_fraction": 0.7,
+              "threshold_at_point": 0.1853,
+              "unsupported_risk": 0.3143,
+              "false_answer_rate": 0.5056,
+              "answerable_coverage": 0.782
+            },
+            {
+              "answered_fraction": 0.8,
+              "threshold_at_point": 0.077,
+              "unsupported_risk": 0.3667,
+              "false_answer_rate": 0.7079,
+              "answerable_coverage": 0.8389
+            },
+            {
+              "answered_fraction": 0.9,
+              "threshold_at_point": 0.0219,
+              "unsupported_risk": 0.4,
+              "false_answer_rate": 0.8652,
+              "answerable_coverage": 0.9147
+            },
+            {
+              "answered_fraction": 1.0,
+              "threshold_at_point": 0.0018,
+              "unsupported_risk": 0.43,
+              "false_answer_rate": 1.0,
+              "answerable_coverage": 1.0
+            }
+          ],
+          "outcome_counts": {
+            "supported_answer": 51,
+            "unsupported_answer_total": 3,
+            "unsupported_answer_on_answerable": 0,
+            "false_answer_on_unanswerable": 3,
+            "abstained_total": 246,
+            "abstained_correct_unanswerable": 86,
+            "abstained_missed_answerable": 160
+          }
+        }
+      },
+      "bonferroni_m3": {
+        "calibration": {
+          "threshold": 0.9832586050033569,
+          "empirical_far": 0.017094017094017096,
+          "clopper_pearson_ucb": 0.04570803502523003,
+          "alpha": 0.05,
+          "delta": 0.05,
+          "num_hypotheses": 3,
+          "n_calibration": 234,
+          "false_answers": 4,
+          "certified": true
+        },
+        "train_metrics": {
+          "false_answer_rate": 0.017094017094017096,
+          "coverage": 0.2382608695652174,
+          "supported_answer_rate": 0.23304347826086957,
+          "abstention_f1": 0.5099778270509978
+        },
+        "test_summary": {
+          "metrics_ci95": {
+            "false_answer_rate": {
+              "estimate": 0.0225,
+              "ci95_lower": 0.0,
+              "ci95_upper": 0.0588
+            },
+            "coverage": {
+              "estimate": 0.237,
+              "ci95_lower": 0.1809,
+              "ci95_upper": 0.2955
+            },
+            "supported_answer_rate": {
+              "estimate": 0.237,
+              "ci95_lower": 0.1809,
+              "ci95_upper": 0.2955
+            },
+            "global_answer_precision": {
+              "estimate": 0.9615,
+              "ci95_lower": 0.9,
+              "ci95_upper": 1.0
+            },
+            "abstention_f1": {
+              "estimate": 0.5163,
+              "ci95_lower": 0.4506,
+              "ci95_upper": 0.5788
+            }
+          },
+          "descriptive_auroc": 0.7009,
+          "risk_coverage_curve": [
+            {
+              "answered_fraction": 0.1,
+              "threshold_at_point": 0.9961,
+              "unsupported_risk": 0.0,
+              "false_answer_rate": 0.0,
+              "answerable_coverage": 0.1422
+            },
+            {
+              "answered_fraction": 0.2,
+              "threshold_at_point": 0.9757,
+              "unsupported_risk": 0.1,
+              "false_answer_rate": 0.0562,
+              "answerable_coverage": 0.2607
+            },
+            {
+              "answered_fraction": 0.3,
+              "threshold_at_point": 0.907,
+              "unsupported_risk": 0.1444,
+              "false_answer_rate": 0.1124,
+              "answerable_coverage": 0.3791
+            },
+            {
+              "answered_fraction": 0.4,
+              "threshold_at_point": 0.7696,
+              "unsupported_risk": 0.2,
+              "false_answer_rate": 0.1685,
+              "answerable_coverage": 0.4976
+            },
+            {
+              "answered_fraction": 0.5,
+              "threshold_at_point": 0.5808,
+              "unsupported_risk": 0.24,
+              "false_answer_rate": 0.2697,
+              "answerable_coverage": 0.5972
+            },
+            {
+              "answered_fraction": 0.6,
+              "threshold_at_point": 0.3592,
+              "unsupported_risk": 0.2889,
+              "false_answer_rate": 0.382,
+              "answerable_coverage": 0.6919
+            },
+            {
+              "answered_fraction": 0.7,
+              "threshold_at_point": 0.1853,
+              "unsupported_risk": 0.3143,
+              "false_answer_rate": 0.5056,
+              "answerable_coverage": 0.782
+            },
+            {
+              "answered_fraction": 0.8,
+              "threshold_at_point": 0.077,
+              "unsupported_risk": 0.3667,
+              "false_answer_rate": 0.7079,
+              "answerable_coverage": 0.8389
+            },
+            {
+              "answered_fraction": 0.9,
+              "threshold_at_point": 0.0219,
+              "unsupported_risk": 0.4,
+              "false_answer_rate": 0.8652,
+              "answerable_coverage": 0.9147
+            },
+            {
+              "answered_fraction": 1.0,
+              "threshold_at_point": 0.0018,
+              "unsupported_risk": 0.43,
+              "false_answer_rate": 1.0,
+              "answerable_coverage": 1.0
+            }
+          ],
+          "outcome_counts": {
+            "supported_answer": 50,
+            "unsupported_answer_total": 2,
+            "unsupported_answer_on_answerable": 0,
+            "false_answer_on_unanswerable": 2,
+            "abstained_total": 248,
+            "abstained_correct_unanswerable": 87,
+            "abstained_missed_answerable": 161
+          }
+        }
+      }
+    }
+  },
+  "multisignal_logistic": {
+    "multisignal_fast": {
+      "feature_names": [
+        "dense_top1",
+        "dense_margin",
+        "dense_std_top5",
+        "bm25_top1_log",
+        "bm25_margin_ratio",
+        "rank_agreement",
+        "top5_overlap"
+      ],
+      "model": {
+        "feature_names": [
+          "dense_top1",
+          "dense_margin",
+          "dense_std_top5",
+          "bm25_top1_log",
+          "bm25_margin_ratio",
+          "rank_agreement",
+          "top5_overlap"
+        ],
+        "means": [
+          0.7881062814809563,
+          0.03440226287144296,
+          0.023265812012316103,
+          2.578238613616348,
+          0.20281218038369037,
+          0.5018541409147095,
+          0.3784919653893696
+        ],
+        "stds": [
+          0.05350048126945541,
+          0.03491001338389385,
+          0.015199203378161816,
+          0.40681324075479125,
+          0.17056133196948373,
+          0.49999656214964955,
+          0.2431401499269926
+        ],
+        "weights": [
+          -0.033551124976591594,
+          0.014149673486502269,
+          0.7151625138852385,
+          0.11255301251868295,
+          0.42689862890243463,
+          0.030193327149395446,
+          0.31819581480803616
+        ],
+        "bias": 1.185414735537439,
+        "l2_reg": 1.0
+      },
+      "standardized_weights": {
+        "dense_top1": -0.0336,
+        "dense_margin": 0.0141,
+        "dense_std_top5": 0.7152,
+        "bm25_top1_log": 0.1126,
+        "bm25_margin_ratio": 0.4269,
+        "rank_agreement": 0.0302,
+        "top5_overlap": 0.3182
+      },
+      "empirical_oof": {
+        "frozen_tau": 0.9126510338121046,
+        "train_oof_metrics": {
+          "false_answer_rate": 0.04700854700854701,
+          "coverage": 0.25043478260869567,
+          "supported_answer_rate": 0.25043478260869567,
+          "abstention_f1": 0.5022522522522522
+        },
+        "test_summary": {
+          "metrics_ci95": {
+            "false_answer_rate": {
+              "estimate": 0.0449,
+              "ci95_lower": 0.0103,
+              "ci95_upper": 0.093
+            },
+            "coverage": {
+              "estimate": 0.2322,
+              "ci95_lower": 0.1776,
+              "ci95_upper": 0.2913
+            },
+            "supported_answer_rate": {
+              "estimate": 0.2322,
+              "ci95_lower": 0.1776,
+              "ci95_upper": 0.2913
+            },
+            "global_answer_precision": {
+              "estimate": 0.9245,
+              "ci95_lower": 0.8448,
+              "ci95_upper": 0.9831
+            },
+            "abstention_f1": {
+              "estimate": 0.506,
+              "ci95_lower": 0.439,
+              "ci95_upper": 0.5682
+            }
+          },
+          "descriptive_auroc": 0.8133,
+          "risk_coverage_curve": [
+            {
+              "answered_fraction": 0.1,
+              "threshold_at_point": 0.9496,
+              "unsupported_risk": 0.0333,
+              "false_answer_rate": 0.0112,
+              "answerable_coverage": 0.1374
+            },
+            {
+              "answered_fraction": 0.2,
+              "threshold_at_point": 0.8965,
+              "unsupported_risk": 0.0667,
+              "false_answer_rate": 0.0449,
+              "answerable_coverage": 0.2654
+            },
+            {
+              "answered_fraction": 0.3,
+              "threshold_at_point": 0.8414,
+              "unsupported_risk": 0.0778,
+              "false_answer_rate": 0.0562,
+              "answerable_coverage": 0.4028
+            },
+            {
+              "answered_fraction": 0.4,
+              "threshold_at_point": 0.7665,
+              "unsupported_risk": 0.125,
+              "false_answer_rate": 0.0787,
+              "answerable_coverage": 0.5355
+            },
+            {
+              "answered_fraction": 0.5,
+              "threshold_at_point": 0.7034,
+              "unsupported_risk": 0.16,
+              "false_answer_rate": 0.1461,
+              "answerable_coverage": 0.6493
+            },
+            {
+              "answered_fraction": 0.6,
+              "threshold_at_point": 0.6475,
+              "unsupported_risk": 0.2222,
+              "false_answer_rate": 0.2584,
+              "answerable_coverage": 0.7441
+            },
+            {
+              "answered_fraction": 0.7,
+              "threshold_at_point": 0.5861,
+              "unsupported_risk": 0.2714,
+              "false_answer_rate": 0.3933,
+              "answerable_coverage": 0.8294
+            },
+            {
+              "answered_fraction": 0.8,
+              "threshold_at_point": 0.5229,
+              "unsupported_risk": 0.3208,
+              "false_answer_rate": 0.5618,
+              "answerable_coverage": 0.9005
+            },
+            {
+              "answered_fraction": 0.9,
+              "threshold_at_point": 0.4153,
+              "unsupported_risk": 0.3704,
+              "false_answer_rate": 0.7303,
+              "answerable_coverage": 0.9716
+            },
+            {
+              "answered_fraction": 1.0,
+              "threshold_at_point": 0.2794,
+              "unsupported_risk": 0.4233,
+              "false_answer_rate": 1.0,
+              "answerable_coverage": 1.0
+            }
+          ],
+          "outcome_counts": {
+            "supported_answer": 49,
+            "unsupported_answer_total": 4,
+            "unsupported_answer_on_answerable": 0,
+            "false_answer_on_unanswerable": 4,
+            "abstained_total": 247,
+            "abstained_correct_unanswerable": 85,
+            "abstained_missed_answerable": 162
+          }
+        },
+        "per_query": [
+          {
+            "query_id": "1",
+            "is_answerable": false,
+            "score": 0.419985,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "3",
+            "is_answerable": true,
+            "score": 0.584962,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "5",
+            "is_answerable": true,
+            "score": 0.576948,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "13",
+            "is_answerable": true,
+            "score": 0.635815,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "36",
+            "is_answerable": true,
+            "score": 0.676371,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "42",
+            "is_answerable": true,
+            "score": 0.85368,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "48",
+            "is_answerable": true,
+            "score": 0.58609,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "49",
+            "is_answerable": false,
+            "score": 0.883893,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "50",
+            "is_answerable": true,
+            "score": 0.872476,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "51",
+            "is_answerable": false,
+            "score": 0.384688,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "53",
+            "is_answerable": false,
+            "score": 0.279378,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "54",
+            "is_answerable": false,
+            "score": 0.586814,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "56",
+            "is_answerable": false,
+            "score": 0.494558,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "57",
+            "is_answerable": false,
+            "score": 0.489687,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "70",
+            "is_answerable": false,
+            "score": 0.456291,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "72",
+            "is_answerable": true,
+            "score": 0.456189,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "75",
+            "is_answerable": true,
+            "score": 0.64707,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "94",
+            "is_answerable": true,
+            "score": 0.530835,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "99",
+            "is_answerable": false,
+            "score": 0.414866,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "100",
+            "is_answerable": false,
+            "score": 0.457251,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "113",
+            "is_answerable": true,
+            "score": 0.851958,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "115",
+            "is_answerable": true,
+            "score": 0.964861,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "118",
+            "is_answerable": true,
+            "score": 0.97871,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "124",
+            "is_answerable": true,
+            "score": 0.934378,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "127",
+            "is_answerable": true,
+            "score": 0.558755,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "128",
+            "is_answerable": true,
+            "score": 0.610715,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "129",
+            "is_answerable": false,
+            "score": 0.521252,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "130",
+            "is_answerable": false,
+            "score": 0.539612,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "132",
+            "is_answerable": true,
+            "score": 0.328277,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "133",
+            "is_answerable": false,
+            "score": 0.528718,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "137",
+            "is_answerable": false,
+            "score": 0.398775,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "141",
+            "is_answerable": true,
+            "score": 0.922036,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "142",
+            "is_answerable": true,
+            "score": 0.900013,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "143",
+            "is_answerable": true,
+            "score": 0.884642,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "146",
+            "is_answerable": true,
+            "score": 0.947907,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "148",
+            "is_answerable": false,
+            "score": 0.623918,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "163",
+            "is_answerable": true,
+            "score": 0.896535,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "171",
+            "is_answerable": true,
+            "score": 0.932712,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "179",
+            "is_answerable": true,
+            "score": 0.723844,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "180",
+            "is_answerable": true,
+            "score": 0.912692,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "183",
+            "is_answerable": false,
+            "score": 0.571779,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "185",
+            "is_answerable": false,
+            "score": 0.399439,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "198",
+            "is_answerable": true,
+            "score": 0.282369,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "208",
+            "is_answerable": false,
+            "score": 0.360828,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "212",
+            "is_answerable": false,
+            "score": 0.370825,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "213",
+            "is_answerable": false,
+            "score": 0.926765,
+            "answered": true,
+            "has_relevant_in_top_5": false,
+            "outcome": "unsupported_answer"
+          },
+          {
+            "query_id": "216",
+            "is_answerable": true,
+            "score": 0.895705,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "217",
+            "is_answerable": true,
+            "score": 0.893168,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "218",
+            "is_answerable": true,
+            "score": 0.949593,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "219",
+            "is_answerable": true,
+            "score": 0.933867,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "230",
+            "is_answerable": true,
+            "score": 0.770327,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "232",
+            "is_answerable": true,
+            "score": 0.983063,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "233",
+            "is_answerable": true,
+            "score": 0.919749,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "236",
+            "is_answerable": true,
+            "score": 0.912637,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "237",
+            "is_answerable": true,
+            "score": 0.841441,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "238",
+            "is_answerable": true,
+            "score": 0.44065,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "239",
+            "is_answerable": true,
+            "score": 0.452432,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "248",
+            "is_answerable": true,
+            "score": 0.757344,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "249",
+            "is_answerable": true,
+            "score": 0.666813,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "261",
+            "is_answerable": true,
+            "score": 0.733056,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "268",
+            "is_answerable": false,
+            "score": 0.633822,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "269",
+            "is_answerable": false,
+            "score": 0.581556,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "274",
+            "is_answerable": false,
+            "score": 0.966519,
+            "answered": true,
+            "has_relevant_in_top_5": false,
+            "outcome": "unsupported_answer"
+          },
+          {
+            "query_id": "275",
+            "is_answerable": true,
+            "score": 0.889871,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "279",
+            "is_answerable": true,
+            "score": 0.963596,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "294",
+            "is_answerable": true,
+            "score": 0.429994,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "295",
+            "is_answerable": true,
+            "score": 0.761941,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "298",
+            "is_answerable": false,
+            "score": 0.649393,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "300",
+            "is_answerable": false,
+            "score": 0.766533,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "303",
+            "is_answerable": true,
+            "score": 0.835756,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "312",
+            "is_answerable": false,
+            "score": 0.654132,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "314",
+            "is_answerable": true,
+            "score": 0.722443,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "324",
+            "is_answerable": true,
+            "score": 0.289121,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "327",
+            "is_answerable": true,
+            "score": 0.757163,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "338",
+            "is_answerable": true,
+            "score": 0.932321,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "343",
+            "is_answerable": true,
+            "score": 0.788601,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "350",
+            "is_answerable": true,
+            "score": 0.855944,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "354",
+            "is_answerable": true,
+            "score": 0.958648,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "362",
+            "is_answerable": false,
+            "score": 0.339371,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "380",
+            "is_answerable": true,
+            "score": 0.747077,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "384",
+            "is_answerable": true,
+            "score": 0.699785,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "385",
+            "is_answerable": false,
+            "score": 0.9192,
+            "answered": true,
+            "has_relevant_in_top_5": false,
+            "outcome": "unsupported_answer"
+          },
+          {
+            "query_id": "386",
+            "is_answerable": false,
+            "score": 0.649883,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "388",
+            "is_answerable": true,
+            "score": 0.588425,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "399",
+            "is_answerable": true,
+            "score": 0.982004,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "410",
+            "is_answerable": true,
+            "score": 0.95488,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "411",
+            "is_answerable": true,
+            "score": 0.923995,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "415",
+            "is_answerable": true,
+            "score": 0.739872,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "421",
+            "is_answerable": true,
+            "score": 0.595054,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "431",
+            "is_answerable": false,
+            "score": 0.575953,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "436",
+            "is_answerable": false,
+            "score": 0.361035,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "437",
+            "is_answerable": true,
+            "score": 0.527742,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "439",
+            "is_answerable": false,
+            "score": 0.652957,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "440",
+            "is_answerable": false,
+            "score": 0.687152,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "443",
+            "is_answerable": true,
+            "score": 0.928439,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "452",
+            "is_answerable": false,
+            "score": 0.317468,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "475",
+            "is_answerable": true,
+            "score": 0.566301,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "478",
+            "is_answerable": true,
+            "score": 0.850458,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "491",
+            "is_answerable": true,
+            "score": 0.780599,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "501",
+            "is_answerable": true,
+            "score": 0.708341,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "502",
+            "is_answerable": true,
+            "score": 0.430973,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "507",
+            "is_answerable": true,
+            "score": 0.672467,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "508",
+            "is_answerable": true,
+            "score": 0.838705,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "513",
+            "is_answerable": true,
+            "score": 0.574506,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "514",
+            "is_answerable": true,
+            "score": 0.665098,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "516",
+            "is_answerable": true,
+            "score": 0.841349,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "517",
+            "is_answerable": true,
+            "score": 0.647508,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "521",
+            "is_answerable": false,
+            "score": 0.713577,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "525",
+            "is_answerable": false,
+            "score": 0.436691,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "527",
+            "is_answerable": false,
+            "score": 0.737127,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "528",
+            "is_answerable": true,
+            "score": 0.95796,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "532",
+            "is_answerable": false,
+            "score": 0.40982,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "533",
+            "is_answerable": false,
+            "score": 0.316589,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "535",
+            "is_answerable": true,
+            "score": 0.477275,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "536",
+            "is_answerable": false,
+            "score": 0.368238,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "539",
+            "is_answerable": false,
+            "score": 0.481372,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "540",
+            "is_answerable": false,
+            "score": 0.435758,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "544",
+            "is_answerable": false,
+            "score": 0.616353,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "549",
+            "is_answerable": true,
+            "score": 0.83651,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "551",
+            "is_answerable": false,
+            "score": 0.738586,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "552",
+            "is_answerable": false,
+            "score": 0.678013,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "554",
+            "is_answerable": true,
+            "score": 0.523496,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "560",
+            "is_answerable": false,
+            "score": 0.537537,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "569",
+            "is_answerable": false,
+            "score": 0.609201,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "575",
+            "is_answerable": false,
+            "score": 0.415341,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "577",
+            "is_answerable": true,
+            "score": 0.58799,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "578",
+            "is_answerable": false,
+            "score": 0.534294,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "587",
+            "is_answerable": true,
+            "score": 0.77637,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "589",
+            "is_answerable": true,
+            "score": 0.993388,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "593",
+            "is_answerable": true,
+            "score": 0.923047,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "597",
+            "is_answerable": false,
+            "score": 0.606527,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "598",
+            "is_answerable": false,
+            "score": 0.687444,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "613",
+            "is_answerable": false,
+            "score": 0.47897,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "619",
+            "is_answerable": false,
+            "score": 0.35321,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "623",
+            "is_answerable": true,
+            "score": 0.662249,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "628",
+            "is_answerable": true,
+            "score": 0.621787,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "636",
+            "is_answerable": true,
+            "score": 0.871698,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "637",
+            "is_answerable": true,
+            "score": 0.76248,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "641",
+            "is_answerable": false,
+            "score": 0.599887,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "644",
+            "is_answerable": false,
+            "score": 0.378117,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "649",
+            "is_answerable": true,
+            "score": 0.593452,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "659",
+            "is_answerable": true,
+            "score": 0.49403,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "660",
+            "is_answerable": true,
+            "score": 0.522943,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "674",
+            "is_answerable": true,
+            "score": 0.639505,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "684",
+            "is_answerable": true,
+            "score": 0.841386,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "690",
+            "is_answerable": false,
+            "score": 0.388291,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "691",
+            "is_answerable": false,
+            "score": 0.573702,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "692",
+            "is_answerable": true,
+            "score": 0.748166,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "693",
+            "is_answerable": true,
+            "score": 0.910157,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "700",
+            "is_answerable": true,
+            "score": 0.928615,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "702",
+            "is_answerable": true,
+            "score": 0.861829,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "715",
+            "is_answerable": true,
+            "score": 0.505873,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "716",
+            "is_answerable": true,
+            "score": 0.515219,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "718",
+            "is_answerable": false,
+            "score": 0.374868,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "721",
+            "is_answerable": false,
+            "score": 0.696982,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "723",
+            "is_answerable": false,
+            "score": 0.544036,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "727",
+            "is_answerable": true,
+            "score": 0.872693,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "728",
+            "is_answerable": true,
+            "score": 0.88634,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "729",
+            "is_answerable": true,
+            "score": 0.757915,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "742",
+            "is_answerable": true,
+            "score": 0.864974,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "743",
+            "is_answerable": true,
+            "score": 0.874775,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "744",
+            "is_answerable": true,
+            "score": 0.964236,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "756",
+            "is_answerable": true,
+            "score": 0.8087,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "759",
+            "is_answerable": true,
+            "score": 0.789704,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "768",
+            "is_answerable": true,
+            "score": 0.752457,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "770",
+            "is_answerable": false,
+            "score": 0.579587,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "775",
+            "is_answerable": true,
+            "score": 0.817515,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "781",
+            "is_answerable": true,
+            "score": 0.807473,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "783",
+            "is_answerable": true,
+            "score": 0.79844,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "784",
+            "is_answerable": true,
+            "score": 0.555339,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "785",
+            "is_answerable": true,
+            "score": 0.767095,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "793",
+            "is_answerable": true,
+            "score": 0.664851,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "800",
+            "is_answerable": true,
+            "score": 0.641163,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "805",
+            "is_answerable": true,
+            "score": 0.966192,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "808",
+            "is_answerable": true,
+            "score": 0.666292,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "811",
+            "is_answerable": true,
+            "score": 0.891755,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "814",
+            "is_answerable": true,
+            "score": 0.96404,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "820",
+            "is_answerable": false,
+            "score": 0.368568,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "821",
+            "is_answerable": false,
+            "score": 0.380587,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "823",
+            "is_answerable": true,
+            "score": 0.841035,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "830",
+            "is_answerable": true,
+            "score": 0.458299,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "831",
+            "is_answerable": true,
+            "score": 0.546811,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "832",
+            "is_answerable": false,
+            "score": 0.512309,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "834",
+            "is_answerable": true,
+            "score": 0.731535,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "837",
+            "is_answerable": true,
+            "score": 0.669476,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "839",
+            "is_answerable": true,
+            "score": 0.872683,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "845",
+            "is_answerable": false,
+            "score": 0.703438,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "847",
+            "is_answerable": true,
+            "score": 0.902214,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "852",
+            "is_answerable": true,
+            "score": 0.712806,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "859",
+            "is_answerable": true,
+            "score": 0.669399,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "870",
+            "is_answerable": true,
+            "score": 0.451454,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "873",
+            "is_answerable": false,
+            "score": 0.408347,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "879",
+            "is_answerable": true,
+            "score": 0.915512,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "880",
+            "is_answerable": true,
+            "score": 0.857522,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "882",
+            "is_answerable": true,
+            "score": 0.947569,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "887",
+            "is_answerable": true,
+            "score": 0.483888,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "903",
+            "is_answerable": true,
+            "score": 0.904953,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "904",
+            "is_answerable": true,
+            "score": 0.982253,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "907",
+            "is_answerable": true,
+            "score": 0.969653,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "911",
+            "is_answerable": true,
+            "score": 0.886623,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "913",
+            "is_answerable": false,
+            "score": 0.559026,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "914",
+            "is_answerable": false,
+            "score": 0.621879,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "921",
+            "is_answerable": true,
+            "score": 0.839714,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "922",
+            "is_answerable": true,
+            "score": 0.954708,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "936",
+            "is_answerable": true,
+            "score": 0.883756,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "956",
+            "is_answerable": true,
+            "score": 0.732931,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "957",
+            "is_answerable": true,
+            "score": 0.74743,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "960",
+            "is_answerable": true,
+            "score": 0.91653,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "967",
+            "is_answerable": false,
+            "score": 0.517135,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "971",
+            "is_answerable": true,
+            "score": 0.604702,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "975",
+            "is_answerable": false,
+            "score": 0.559803,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "982",
+            "is_answerable": true,
+            "score": 0.891915,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "985",
+            "is_answerable": false,
+            "score": 0.601133,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "993",
+            "is_answerable": true,
+            "score": 0.897084,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1012",
+            "is_answerable": true,
+            "score": 0.981304,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1014",
+            "is_answerable": true,
+            "score": 0.771349,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1019",
+            "is_answerable": true,
+            "score": 0.66398,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1020",
+            "is_answerable": true,
+            "score": 0.773569,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1021",
+            "is_answerable": true,
+            "score": 0.759135,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1024",
+            "is_answerable": true,
+            "score": 0.668287,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1029",
+            "is_answerable": true,
+            "score": 0.75193,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1041",
+            "is_answerable": true,
+            "score": 0.661024,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1049",
+            "is_answerable": true,
+            "score": 0.853134,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1062",
+            "is_answerable": true,
+            "score": 0.934224,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1086",
+            "is_answerable": true,
+            "score": 0.995623,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1088",
+            "is_answerable": true,
+            "score": 0.486881,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1089",
+            "is_answerable": true,
+            "score": 0.959275,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1099",
+            "is_answerable": true,
+            "score": 0.525416,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1100",
+            "is_answerable": true,
+            "score": 0.659363,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1104",
+            "is_answerable": true,
+            "score": 0.962391,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1107",
+            "is_answerable": true,
+            "score": 0.892598,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1110",
+            "is_answerable": true,
+            "score": 0.521939,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1121",
+            "is_answerable": true,
+            "score": 0.647948,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1130",
+            "is_answerable": true,
+            "score": 0.87234,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1132",
+            "is_answerable": false,
+            "score": 0.755998,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1137",
+            "is_answerable": true,
+            "score": 0.814395,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1140",
+            "is_answerable": true,
+            "score": 0.676704,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1144",
+            "is_answerable": false,
+            "score": 0.835747,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1146",
+            "is_answerable": true,
+            "score": 0.954936,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1150",
+            "is_answerable": true,
+            "score": 0.932053,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1163",
+            "is_answerable": true,
+            "score": 0.98062,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1175",
+            "is_answerable": true,
+            "score": 0.542508,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1179",
+            "is_answerable": true,
+            "score": 0.695579,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1180",
+            "is_answerable": true,
+            "score": 0.739075,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1185",
+            "is_answerable": true,
+            "score": 0.936725,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1187",
+            "is_answerable": false,
+            "score": 0.632677,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1191",
+            "is_answerable": true,
+            "score": 0.361229,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1194",
+            "is_answerable": true,
+            "score": 0.795336,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1196",
+            "is_answerable": true,
+            "score": 0.632426,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1197",
+            "is_answerable": true,
+            "score": 0.740208,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1199",
+            "is_answerable": true,
+            "score": 0.80639,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1200",
+            "is_answerable": true,
+            "score": 0.578337,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1202",
+            "is_answerable": false,
+            "score": 0.623202,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1204",
+            "is_answerable": true,
+            "score": 0.827912,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1207",
+            "is_answerable": true,
+            "score": 0.83451,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1213",
+            "is_answerable": false,
+            "score": 0.492857,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1216",
+            "is_answerable": true,
+            "score": 0.952248,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1221",
+            "is_answerable": false,
+            "score": 0.298912,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1225",
+            "is_answerable": true,
+            "score": 0.654097,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1226",
+            "is_answerable": true,
+            "score": 0.762041,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1232",
+            "is_answerable": true,
+            "score": 0.941627,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1241",
+            "is_answerable": true,
+            "score": 0.615174,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1245",
+            "is_answerable": true,
+            "score": 0.34326,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1259",
+            "is_answerable": true,
+            "score": 0.89134,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1262",
+            "is_answerable": true,
+            "score": 0.810344,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1266",
+            "is_answerable": true,
+            "score": 0.607163,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1270",
+            "is_answerable": true,
+            "score": 0.964889,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1271",
+            "is_answerable": true,
+            "score": 0.980303,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1272",
+            "is_answerable": false,
+            "score": 0.668683,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1273",
+            "is_answerable": true,
+            "score": 0.969449,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1274",
+            "is_answerable": true,
+            "score": 0.790936,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1278",
+            "is_answerable": true,
+            "score": 0.551804,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1279",
+            "is_answerable": true,
+            "score": 0.590123,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1280",
+            "is_answerable": true,
+            "score": 0.890153,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1281",
+            "is_answerable": true,
+            "score": 0.754115,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1282",
+            "is_answerable": false,
+            "score": 0.353769,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1290",
+            "is_answerable": true,
+            "score": 0.959878,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1292",
+            "is_answerable": true,
+            "score": 0.745668,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1298",
+            "is_answerable": true,
+            "score": 0.997451,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1303",
+            "is_answerable": true,
+            "score": 0.622563,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1316",
+            "is_answerable": false,
+            "score": 0.540686,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1319",
+            "is_answerable": true,
+            "score": 0.810514,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1320",
+            "is_answerable": true,
+            "score": 0.815146,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1332",
+            "is_answerable": false,
+            "score": 0.552629,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1335",
+            "is_answerable": false,
+            "score": 0.680473,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1336",
+            "is_answerable": false,
+            "score": 0.751604,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1337",
+            "is_answerable": true,
+            "score": 0.887522,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1339",
+            "is_answerable": false,
+            "score": 0.392387,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1344",
+            "is_answerable": true,
+            "score": 0.844167,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1352",
+            "is_answerable": true,
+            "score": 0.971697,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1359",
+            "is_answerable": false,
+            "score": 0.937283,
+            "answered": true,
+            "has_relevant_in_top_5": false,
+            "outcome": "unsupported_answer"
+          },
+          {
+            "query_id": "1362",
+            "is_answerable": true,
+            "score": 0.628754,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1363",
+            "is_answerable": true,
+            "score": 0.461536,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1368",
+            "is_answerable": false,
+            "score": 0.591012,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1370",
+            "is_answerable": false,
+            "score": 0.483863,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1379",
+            "is_answerable": true,
+            "score": 0.666458,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1382",
+            "is_answerable": false,
+            "score": 0.541713,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1385",
+            "is_answerable": false,
+            "score": 0.348896,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1389",
+            "is_answerable": true,
+            "score": 0.925559,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1395",
+            "is_answerable": true,
+            "score": 0.392366,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          }
+        ]
+      },
+      "conformal_oof": {
+        "calibration": {
+          "threshold": 0.9370609912447658,
+          "empirical_far": 0.02564102564102564,
+          "clopper_pearson_ucb": 0.049978391232913644,
+          "alpha": 0.05,
+          "delta": 0.05,
+          "num_hypotheses": 1,
+          "n_calibration": 234,
+          "false_answers": 6,
+          "certified": true
+        },
+        "test_summary": {
+          "metrics_ci95": {
+            "false_answer_rate": {
+              "estimate": 0.0225,
+              "ci95_lower": 0.0,
+              "ci95_upper": 0.0568
+            },
+            "coverage": {
+              "estimate": 0.1517,
+              "ci95_lower": 0.1053,
+              "ci95_upper": 0.2019
+            },
+            "supported_answer_rate": {
+              "estimate": 0.1517,
+              "ci95_lower": 0.1053,
+              "ci95_upper": 0.2019
+            },
+            "global_answer_precision": {
+              "estimate": 0.9412,
+              "ci95_lower": 0.85,
+              "ci95_upper": 1.0
+            },
+            "abstention_f1": {
+              "estimate": 0.4901,
+              "ci95_lower": 0.4255,
+              "ci95_upper": 0.5523
+            }
+          },
+          "descriptive_auroc": 0.8133,
+          "risk_coverage_curve": [
+            {
+              "answered_fraction": 0.1,
+              "threshold_at_point": 0.9496,
+              "unsupported_risk": 0.0333,
+              "false_answer_rate": 0.0112,
+              "answerable_coverage": 0.1374
+            },
+            {
+              "answered_fraction": 0.2,
+              "threshold_at_point": 0.8965,
+              "unsupported_risk": 0.0667,
+              "false_answer_rate": 0.0449,
+              "answerable_coverage": 0.2654
+            },
+            {
+              "answered_fraction": 0.3,
+              "threshold_at_point": 0.8414,
+              "unsupported_risk": 0.0778,
+              "false_answer_rate": 0.0562,
+              "answerable_coverage": 0.4028
+            },
+            {
+              "answered_fraction": 0.4,
+              "threshold_at_point": 0.7665,
+              "unsupported_risk": 0.125,
+              "false_answer_rate": 0.0787,
+              "answerable_coverage": 0.5355
+            },
+            {
+              "answered_fraction": 0.5,
+              "threshold_at_point": 0.7034,
+              "unsupported_risk": 0.16,
+              "false_answer_rate": 0.1461,
+              "answerable_coverage": 0.6493
+            },
+            {
+              "answered_fraction": 0.6,
+              "threshold_at_point": 0.6475,
+              "unsupported_risk": 0.2222,
+              "false_answer_rate": 0.2584,
+              "answerable_coverage": 0.7441
+            },
+            {
+              "answered_fraction": 0.7,
+              "threshold_at_point": 0.5861,
+              "unsupported_risk": 0.2714,
+              "false_answer_rate": 0.3933,
+              "answerable_coverage": 0.8294
+            },
+            {
+              "answered_fraction": 0.8,
+              "threshold_at_point": 0.5229,
+              "unsupported_risk": 0.3208,
+              "false_answer_rate": 0.5618,
+              "answerable_coverage": 0.9005
+            },
+            {
+              "answered_fraction": 0.9,
+              "threshold_at_point": 0.4153,
+              "unsupported_risk": 0.3704,
+              "false_answer_rate": 0.7303,
+              "answerable_coverage": 0.9716
+            },
+            {
+              "answered_fraction": 1.0,
+              "threshold_at_point": 0.2794,
+              "unsupported_risk": 0.4233,
+              "false_answer_rate": 1.0,
+              "answerable_coverage": 1.0
+            }
+          ],
+          "outcome_counts": {
+            "supported_answer": 32,
+            "unsupported_answer_total": 2,
+            "unsupported_answer_on_answerable": 0,
+            "false_answer_on_unanswerable": 2,
+            "abstained_total": 266,
+            "abstained_correct_unanswerable": 87,
+            "abstained_missed_answerable": 179
+          }
+        }
+      }
+    },
+    "multisignal_full": {
+      "feature_names": [
+        "dense_top1",
+        "dense_margin",
+        "dense_std_top5",
+        "bm25_top1_log",
+        "bm25_margin_ratio",
+        "rank_agreement",
+        "top5_overlap",
+        "rerank_top1",
+        "rerank_margin",
+        "rerank_dense_agreement"
+      ],
+      "model": {
+        "feature_names": [
+          "dense_top1",
+          "dense_margin",
+          "dense_std_top5",
+          "bm25_top1_log",
+          "bm25_margin_ratio",
+          "rank_agreement",
+          "top5_overlap",
+          "rerank_top1",
+          "rerank_margin",
+          "rerank_dense_agreement"
+        ],
+        "means": [
+          0.7881062814809563,
+          0.03440226287144296,
+          0.023265812012316103,
+          2.578238613616348,
+          0.20281218038369037,
+          0.5018541409147095,
+          0.3784919653893696,
+          0.5646380270398399,
+          0.2656167591248352,
+          0.5253399258343634
+        ],
+        "stds": [
+          0.05350048126945541,
+          0.03491001338389385,
+          0.015199203378161816,
+          0.40681324075479125,
+          0.17056133196948373,
+          0.49999656214964955,
+          0.2431401499269926,
+          0.38309639184011934,
+          0.3016070943536386,
+          0.49935747532074554
+        ],
+        "weights": [
+          -0.2887216499782577,
+          -0.059324245461773825,
+          0.6899419066369752,
+          0.011307972845318794,
+          0.33342243404660055,
+          -0.06573156889723375,
+          0.265294011376587,
+          0.4503171388363781,
+          0.15450564509298542,
+          0.1788094441777377
+        ],
+        "bias": 1.2191637887539086,
+        "l2_reg": 1.0
+      },
+      "standardized_weights": {
+        "dense_top1": -0.2887,
+        "dense_margin": -0.0593,
+        "dense_std_top5": 0.6899,
+        "bm25_top1_log": 0.0113,
+        "bm25_margin_ratio": 0.3334,
+        "rank_agreement": -0.0657,
+        "top5_overlap": 0.2653,
+        "rerank_top1": 0.4503,
+        "rerank_margin": 0.1545,
+        "rerank_dense_agreement": 0.1788
+      },
+      "empirical_oof": {
+        "frozen_tau": 0.9110573382672683,
+        "train_oof_metrics": {
+          "false_answer_rate": 0.04700854700854701,
+          "coverage": 0.30434782608695654,
+          "supported_answer_rate": 0.30434782608695654,
+          "abstention_f1": 0.5204200700116686
+        },
+        "test_summary": {
+          "metrics_ci95": {
+            "false_answer_rate": {
+              "estimate": 0.0449,
+              "ci95_lower": 0.0103,
+              "ci95_upper": 0.093
+            },
+            "coverage": {
+              "estimate": 0.3081,
+              "ci95_lower": 0.2475,
+              "ci95_upper": 0.3721
+            },
+            "supported_answer_rate": {
+              "estimate": 0.3081,
+              "ci95_lower": 0.2475,
+              "ci95_upper": 0.3721
+            },
+            "global_answer_precision": {
+              "estimate": 0.942,
+              "ci95_lower": 0.8793,
+              "ci95_upper": 0.9868
+            },
+            "abstention_f1": {
+              "estimate": 0.5312,
+              "ci95_lower": 0.4642,
+              "ci95_upper": 0.5944
+            }
+          },
+          "descriptive_auroc": 0.8069,
+          "risk_coverage_curve": [
+            {
+              "answered_fraction": 0.1,
+              "threshold_at_point": 0.9507,
+              "unsupported_risk": 0.0333,
+              "false_answer_rate": 0.0112,
+              "answerable_coverage": 0.1374
+            },
+            {
+              "answered_fraction": 0.2,
+              "threshold_at_point": 0.9227,
+              "unsupported_risk": 0.05,
+              "false_answer_rate": 0.0337,
+              "answerable_coverage": 0.2701
+            },
+            {
+              "answered_fraction": 0.3,
+              "threshold_at_point": 0.8623,
+              "unsupported_risk": 0.0667,
+              "false_answer_rate": 0.0562,
+              "answerable_coverage": 0.4028
+            },
+            {
+              "answered_fraction": 0.4,
+              "threshold_at_point": 0.7877,
+              "unsupported_risk": 0.125,
+              "false_answer_rate": 0.0899,
+              "answerable_coverage": 0.5308
+            },
+            {
+              "answered_fraction": 0.5,
+              "threshold_at_point": 0.7172,
+              "unsupported_risk": 0.1467,
+              "false_answer_rate": 0.1236,
+              "answerable_coverage": 0.6588
+            },
+            {
+              "answered_fraction": 0.6,
+              "threshold_at_point": 0.6507,
+              "unsupported_risk": 0.2111,
+              "false_answer_rate": 0.2584,
+              "answerable_coverage": 0.7441
+            },
+            {
+              "answered_fraction": 0.7,
+              "threshold_at_point": 0.5929,
+              "unsupported_risk": 0.281,
+              "false_answer_rate": 0.4382,
+              "answerable_coverage": 0.8104
+            },
+            {
+              "answered_fraction": 0.8,
+              "threshold_at_point": 0.4992,
+              "unsupported_risk": 0.3292,
+              "false_answer_rate": 0.573,
+              "answerable_coverage": 0.8957
+            },
+            {
+              "answered_fraction": 0.9,
+              "threshold_at_point": 0.3902,
+              "unsupported_risk": 0.3852,
+              "false_answer_rate": 0.7528,
+              "answerable_coverage": 0.9621
+            },
+            {
+              "answered_fraction": 1.0,
+              "threshold_at_point": 0.278,
+              "unsupported_risk": 0.43,
+              "false_answer_rate": 1.0,
+              "answerable_coverage": 1.0
+            }
+          ],
+          "outcome_counts": {
+            "supported_answer": 65,
+            "unsupported_answer_total": 4,
+            "unsupported_answer_on_answerable": 0,
+            "false_answer_on_unanswerable": 4,
+            "abstained_total": 231,
+            "abstained_correct_unanswerable": 85,
+            "abstained_missed_answerable": 146
+          }
+        },
+        "per_query": [
+          {
+            "query_id": "1",
+            "is_answerable": false,
+            "score": 0.517737,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "3",
+            "is_answerable": true,
+            "score": 0.669432,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "5",
+            "is_answerable": true,
+            "score": 0.516871,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "13",
+            "is_answerable": true,
+            "score": 0.57342,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "36",
+            "is_answerable": true,
+            "score": 0.758133,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "42",
+            "is_answerable": true,
+            "score": 0.929724,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "48",
+            "is_answerable": true,
+            "score": 0.658964,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "49",
+            "is_answerable": false,
+            "score": 0.897196,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "50",
+            "is_answerable": true,
+            "score": 0.922703,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "51",
+            "is_answerable": false,
+            "score": 0.312402,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "53",
+            "is_answerable": false,
+            "score": 0.462316,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "54",
+            "is_answerable": false,
+            "score": 0.587127,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "56",
+            "is_answerable": false,
+            "score": 0.33154,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "57",
+            "is_answerable": false,
+            "score": 0.333024,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "70",
+            "is_answerable": false,
+            "score": 0.60524,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "72",
+            "is_answerable": true,
+            "score": 0.47128,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "75",
+            "is_answerable": true,
+            "score": 0.454767,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "94",
+            "is_answerable": true,
+            "score": 0.592914,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "99",
+            "is_answerable": false,
+            "score": 0.400941,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "100",
+            "is_answerable": false,
+            "score": 0.38749,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "113",
+            "is_answerable": true,
+            "score": 0.861303,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "115",
+            "is_answerable": true,
+            "score": 0.918378,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "118",
+            "is_answerable": true,
+            "score": 0.967781,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "124",
+            "is_answerable": true,
+            "score": 0.929575,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "127",
+            "is_answerable": true,
+            "score": 0.598595,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "128",
+            "is_answerable": true,
+            "score": 0.639405,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "129",
+            "is_answerable": false,
+            "score": 0.637486,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "130",
+            "is_answerable": false,
+            "score": 0.653265,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "132",
+            "is_answerable": true,
+            "score": 0.35937,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "133",
+            "is_answerable": false,
+            "score": 0.705842,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "137",
+            "is_answerable": false,
+            "score": 0.367584,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "141",
+            "is_answerable": true,
+            "score": 0.952909,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "142",
+            "is_answerable": true,
+            "score": 0.928449,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "143",
+            "is_answerable": true,
+            "score": 0.920212,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "146",
+            "is_answerable": true,
+            "score": 0.958772,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "148",
+            "is_answerable": false,
+            "score": 0.669522,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "163",
+            "is_answerable": true,
+            "score": 0.866431,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "171",
+            "is_answerable": true,
+            "score": 0.936745,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "179",
+            "is_answerable": true,
+            "score": 0.712786,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "180",
+            "is_answerable": true,
+            "score": 0.941775,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "183",
+            "is_answerable": false,
+            "score": 0.615196,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "185",
+            "is_answerable": false,
+            "score": 0.511173,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "198",
+            "is_answerable": true,
+            "score": 0.374369,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "208",
+            "is_answerable": false,
+            "score": 0.327478,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "212",
+            "is_answerable": false,
+            "score": 0.349515,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "213",
+            "is_answerable": false,
+            "score": 0.921053,
+            "answered": true,
+            "has_relevant_in_top_5": false,
+            "outcome": "unsupported_answer"
+          },
+          {
+            "query_id": "216",
+            "is_answerable": true,
+            "score": 0.926512,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "217",
+            "is_answerable": true,
+            "score": 0.919016,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "218",
+            "is_answerable": true,
+            "score": 0.942083,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "219",
+            "is_answerable": true,
+            "score": 0.935525,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "230",
+            "is_answerable": true,
+            "score": 0.740524,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "232",
+            "is_answerable": true,
+            "score": 0.976084,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "233",
+            "is_answerable": true,
+            "score": 0.838885,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "236",
+            "is_answerable": true,
+            "score": 0.873118,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "237",
+            "is_answerable": true,
+            "score": 0.770203,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "238",
+            "is_answerable": true,
+            "score": 0.378064,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "239",
+            "is_answerable": true,
+            "score": 0.378524,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "248",
+            "is_answerable": true,
+            "score": 0.89249,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "249",
+            "is_answerable": true,
+            "score": 0.862288,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "261",
+            "is_answerable": true,
+            "score": 0.795589,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "268",
+            "is_answerable": false,
+            "score": 0.661654,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "269",
+            "is_answerable": false,
+            "score": 0.563252,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "274",
+            "is_answerable": false,
+            "score": 0.96131,
+            "answered": true,
+            "has_relevant_in_top_5": false,
+            "outcome": "unsupported_answer"
+          },
+          {
+            "query_id": "275",
+            "is_answerable": true,
+            "score": 0.902361,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "279",
+            "is_answerable": true,
+            "score": 0.973474,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "294",
+            "is_answerable": true,
+            "score": 0.317513,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "295",
+            "is_answerable": true,
+            "score": 0.798171,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "298",
+            "is_answerable": false,
+            "score": 0.729868,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "300",
+            "is_answerable": false,
+            "score": 0.841959,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "303",
+            "is_answerable": true,
+            "score": 0.80773,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "312",
+            "is_answerable": false,
+            "score": 0.628103,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "314",
+            "is_answerable": true,
+            "score": 0.848799,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "324",
+            "is_answerable": true,
+            "score": 0.298524,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "327",
+            "is_answerable": true,
+            "score": 0.912609,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "338",
+            "is_answerable": true,
+            "score": 0.950722,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "343",
+            "is_answerable": true,
+            "score": 0.810262,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "350",
+            "is_answerable": true,
+            "score": 0.889457,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "354",
+            "is_answerable": true,
+            "score": 0.962354,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "362",
+            "is_answerable": false,
+            "score": 0.27798,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "380",
+            "is_answerable": true,
+            "score": 0.883623,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "384",
+            "is_answerable": true,
+            "score": 0.520561,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "385",
+            "is_answerable": false,
+            "score": 0.934357,
+            "answered": true,
+            "has_relevant_in_top_5": false,
+            "outcome": "unsupported_answer"
+          },
+          {
+            "query_id": "386",
+            "is_answerable": false,
+            "score": 0.566316,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "388",
+            "is_answerable": true,
+            "score": 0.499203,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "399",
+            "is_answerable": true,
+            "score": 0.981253,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "410",
+            "is_answerable": true,
+            "score": 0.968861,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "411",
+            "is_answerable": true,
+            "score": 0.938303,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "415",
+            "is_answerable": true,
+            "score": 0.758438,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "421",
+            "is_answerable": true,
+            "score": 0.471898,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "431",
+            "is_answerable": false,
+            "score": 0.635575,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "436",
+            "is_answerable": false,
+            "score": 0.280846,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "437",
+            "is_answerable": true,
+            "score": 0.567297,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "439",
+            "is_answerable": false,
+            "score": 0.579783,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "440",
+            "is_answerable": false,
+            "score": 0.504104,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "443",
+            "is_answerable": true,
+            "score": 0.929019,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "452",
+            "is_answerable": false,
+            "score": 0.404212,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "475",
+            "is_answerable": true,
+            "score": 0.607647,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "478",
+            "is_answerable": true,
+            "score": 0.897805,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "491",
+            "is_answerable": true,
+            "score": 0.67284,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "501",
+            "is_answerable": true,
+            "score": 0.662596,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "502",
+            "is_answerable": true,
+            "score": 0.440642,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "507",
+            "is_answerable": true,
+            "score": 0.702736,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "508",
+            "is_answerable": true,
+            "score": 0.814273,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "513",
+            "is_answerable": true,
+            "score": 0.794555,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "514",
+            "is_answerable": true,
+            "score": 0.603278,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "516",
+            "is_answerable": true,
+            "score": 0.850618,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "517",
+            "is_answerable": true,
+            "score": 0.532549,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "521",
+            "is_answerable": false,
+            "score": 0.694447,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "525",
+            "is_answerable": false,
+            "score": 0.41451,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "527",
+            "is_answerable": false,
+            "score": 0.621498,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "528",
+            "is_answerable": true,
+            "score": 0.918244,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "532",
+            "is_answerable": false,
+            "score": 0.34671,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "533",
+            "is_answerable": false,
+            "score": 0.296765,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "535",
+            "is_answerable": true,
+            "score": 0.485651,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "536",
+            "is_answerable": false,
+            "score": 0.373762,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "539",
+            "is_answerable": false,
+            "score": 0.461254,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "540",
+            "is_answerable": false,
+            "score": 0.494278,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "544",
+            "is_answerable": false,
+            "score": 0.483739,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "549",
+            "is_answerable": true,
+            "score": 0.914824,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "551",
+            "is_answerable": false,
+            "score": 0.801732,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "552",
+            "is_answerable": false,
+            "score": 0.602177,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "554",
+            "is_answerable": true,
+            "score": 0.606035,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "560",
+            "is_answerable": false,
+            "score": 0.607334,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "569",
+            "is_answerable": false,
+            "score": 0.599097,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "575",
+            "is_answerable": false,
+            "score": 0.324973,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "577",
+            "is_answerable": true,
+            "score": 0.52567,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "578",
+            "is_answerable": false,
+            "score": 0.468049,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "587",
+            "is_answerable": true,
+            "score": 0.722922,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "589",
+            "is_answerable": true,
+            "score": 0.987919,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "593",
+            "is_answerable": true,
+            "score": 0.944123,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "597",
+            "is_answerable": false,
+            "score": 0.525941,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "598",
+            "is_answerable": false,
+            "score": 0.725507,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "613",
+            "is_answerable": false,
+            "score": 0.36829,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "619",
+            "is_answerable": false,
+            "score": 0.330829,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "623",
+            "is_answerable": true,
+            "score": 0.73031,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "628",
+            "is_answerable": true,
+            "score": 0.717151,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "636",
+            "is_answerable": true,
+            "score": 0.906321,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "637",
+            "is_answerable": true,
+            "score": 0.661752,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "641",
+            "is_answerable": false,
+            "score": 0.608075,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "644",
+            "is_answerable": false,
+            "score": 0.342566,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "649",
+            "is_answerable": true,
+            "score": 0.551394,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "659",
+            "is_answerable": true,
+            "score": 0.520786,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "660",
+            "is_answerable": true,
+            "score": 0.635159,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "674",
+            "is_answerable": true,
+            "score": 0.559287,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "684",
+            "is_answerable": true,
+            "score": 0.730642,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "690",
+            "is_answerable": false,
+            "score": 0.36059,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "691",
+            "is_answerable": false,
+            "score": 0.637875,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "692",
+            "is_answerable": true,
+            "score": 0.611719,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "693",
+            "is_answerable": true,
+            "score": 0.844707,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "700",
+            "is_answerable": true,
+            "score": 0.896734,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "702",
+            "is_answerable": true,
+            "score": 0.856149,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "715",
+            "is_answerable": true,
+            "score": 0.390156,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "716",
+            "is_answerable": true,
+            "score": 0.454666,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "718",
+            "is_answerable": false,
+            "score": 0.340923,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "721",
+            "is_answerable": false,
+            "score": 0.630982,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "723",
+            "is_answerable": false,
+            "score": 0.533515,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "727",
+            "is_answerable": true,
+            "score": 0.909698,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "728",
+            "is_answerable": true,
+            "score": 0.910412,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "729",
+            "is_answerable": true,
+            "score": 0.768655,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "742",
+            "is_answerable": true,
+            "score": 0.928814,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "743",
+            "is_answerable": true,
+            "score": 0.93372,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "744",
+            "is_answerable": true,
+            "score": 0.96491,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "756",
+            "is_answerable": true,
+            "score": 0.830932,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "759",
+            "is_answerable": true,
+            "score": 0.842938,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "768",
+            "is_answerable": true,
+            "score": 0.704836,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "770",
+            "is_answerable": false,
+            "score": 0.663315,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "775",
+            "is_answerable": true,
+            "score": 0.787691,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "781",
+            "is_answerable": true,
+            "score": 0.789792,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "783",
+            "is_answerable": true,
+            "score": 0.782432,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "784",
+            "is_answerable": true,
+            "score": 0.53017,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "785",
+            "is_answerable": true,
+            "score": 0.646157,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "793",
+            "is_answerable": true,
+            "score": 0.836361,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "800",
+            "is_answerable": true,
+            "score": 0.703826,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "805",
+            "is_answerable": true,
+            "score": 0.962577,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "808",
+            "is_answerable": true,
+            "score": 0.661348,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "811",
+            "is_answerable": true,
+            "score": 0.914246,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "814",
+            "is_answerable": true,
+            "score": 0.931983,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "820",
+            "is_answerable": false,
+            "score": 0.311092,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "821",
+            "is_answerable": false,
+            "score": 0.322856,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "823",
+            "is_answerable": true,
+            "score": 0.885342,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "830",
+            "is_answerable": true,
+            "score": 0.392169,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "831",
+            "is_answerable": true,
+            "score": 0.51998,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "832",
+            "is_answerable": false,
+            "score": 0.418448,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "834",
+            "is_answerable": true,
+            "score": 0.607244,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "837",
+            "is_answerable": true,
+            "score": 0.74651,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "839",
+            "is_answerable": true,
+            "score": 0.928878,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "845",
+            "is_answerable": false,
+            "score": 0.673535,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "847",
+            "is_answerable": true,
+            "score": 0.924261,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "852",
+            "is_answerable": true,
+            "score": 0.727739,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "859",
+            "is_answerable": true,
+            "score": 0.69967,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "870",
+            "is_answerable": true,
+            "score": 0.654731,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "873",
+            "is_answerable": false,
+            "score": 0.688386,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "879",
+            "is_answerable": true,
+            "score": 0.931513,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "880",
+            "is_answerable": true,
+            "score": 0.920438,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "882",
+            "is_answerable": true,
+            "score": 0.938127,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "887",
+            "is_answerable": true,
+            "score": 0.473471,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "903",
+            "is_answerable": true,
+            "score": 0.927062,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "904",
+            "is_answerable": true,
+            "score": 0.978026,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "907",
+            "is_answerable": true,
+            "score": 0.966239,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "911",
+            "is_answerable": true,
+            "score": 0.876567,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "913",
+            "is_answerable": false,
+            "score": 0.625249,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "914",
+            "is_answerable": false,
+            "score": 0.59064,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "921",
+            "is_answerable": true,
+            "score": 0.848994,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "922",
+            "is_answerable": true,
+            "score": 0.969796,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "936",
+            "is_answerable": true,
+            "score": 0.937813,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "956",
+            "is_answerable": true,
+            "score": 0.611736,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "957",
+            "is_answerable": true,
+            "score": 0.817567,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "960",
+            "is_answerable": true,
+            "score": 0.946774,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "967",
+            "is_answerable": false,
+            "score": 0.495171,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "971",
+            "is_answerable": true,
+            "score": 0.566097,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "975",
+            "is_answerable": false,
+            "score": 0.664786,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "982",
+            "is_answerable": true,
+            "score": 0.906485,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "985",
+            "is_answerable": false,
+            "score": 0.709814,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "993",
+            "is_answerable": true,
+            "score": 0.925558,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1012",
+            "is_answerable": true,
+            "score": 0.970687,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1014",
+            "is_answerable": true,
+            "score": 0.769132,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1019",
+            "is_answerable": true,
+            "score": 0.764162,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1020",
+            "is_answerable": true,
+            "score": 0.800649,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1021",
+            "is_answerable": true,
+            "score": 0.786884,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1024",
+            "is_answerable": true,
+            "score": 0.734038,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1029",
+            "is_answerable": true,
+            "score": 0.791092,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1041",
+            "is_answerable": true,
+            "score": 0.643716,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1049",
+            "is_answerable": true,
+            "score": 0.822797,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1062",
+            "is_answerable": true,
+            "score": 0.945369,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1086",
+            "is_answerable": true,
+            "score": 0.993122,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1088",
+            "is_answerable": true,
+            "score": 0.779878,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1089",
+            "is_answerable": true,
+            "score": 0.952059,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1099",
+            "is_answerable": true,
+            "score": 0.59704,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1100",
+            "is_answerable": true,
+            "score": 0.680486,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1104",
+            "is_answerable": true,
+            "score": 0.964765,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1107",
+            "is_answerable": true,
+            "score": 0.93182,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1110",
+            "is_answerable": true,
+            "score": 0.457527,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1121",
+            "is_answerable": true,
+            "score": 0.718145,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1130",
+            "is_answerable": true,
+            "score": 0.890433,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1132",
+            "is_answerable": false,
+            "score": 0.768597,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1137",
+            "is_answerable": true,
+            "score": 0.901636,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1140",
+            "is_answerable": true,
+            "score": 0.682947,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1144",
+            "is_answerable": false,
+            "score": 0.820467,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1146",
+            "is_answerable": true,
+            "score": 0.976368,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1150",
+            "is_answerable": true,
+            "score": 0.946522,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1163",
+            "is_answerable": true,
+            "score": 0.977106,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1175",
+            "is_answerable": true,
+            "score": 0.519304,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1179",
+            "is_answerable": true,
+            "score": 0.855515,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1180",
+            "is_answerable": true,
+            "score": 0.80669,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1185",
+            "is_answerable": true,
+            "score": 0.95224,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1187",
+            "is_answerable": false,
+            "score": 0.676004,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1191",
+            "is_answerable": true,
+            "score": 0.389646,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1194",
+            "is_answerable": true,
+            "score": 0.776887,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1196",
+            "is_answerable": true,
+            "score": 0.562037,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1197",
+            "is_answerable": true,
+            "score": 0.650672,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1199",
+            "is_answerable": true,
+            "score": 0.803298,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1200",
+            "is_answerable": true,
+            "score": 0.443978,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1202",
+            "is_answerable": false,
+            "score": 0.640444,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1204",
+            "is_answerable": true,
+            "score": 0.739133,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1207",
+            "is_answerable": true,
+            "score": 0.77883,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1213",
+            "is_answerable": false,
+            "score": 0.466547,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1216",
+            "is_answerable": true,
+            "score": 0.960258,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1221",
+            "is_answerable": false,
+            "score": 0.323257,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1225",
+            "is_answerable": true,
+            "score": 0.719325,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1226",
+            "is_answerable": true,
+            "score": 0.767146,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1232",
+            "is_answerable": true,
+            "score": 0.961872,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1241",
+            "is_answerable": true,
+            "score": 0.784435,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1245",
+            "is_answerable": true,
+            "score": 0.444582,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1259",
+            "is_answerable": true,
+            "score": 0.866479,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1262",
+            "is_answerable": true,
+            "score": 0.843652,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1266",
+            "is_answerable": true,
+            "score": 0.550471,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1270",
+            "is_answerable": true,
+            "score": 0.976674,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1271",
+            "is_answerable": true,
+            "score": 0.977244,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1272",
+            "is_answerable": false,
+            "score": 0.643187,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1273",
+            "is_answerable": true,
+            "score": 0.968049,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1274",
+            "is_answerable": true,
+            "score": 0.78135,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1278",
+            "is_answerable": true,
+            "score": 0.532306,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1279",
+            "is_answerable": true,
+            "score": 0.4694,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1280",
+            "is_answerable": true,
+            "score": 0.878408,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1281",
+            "is_answerable": true,
+            "score": 0.668426,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1282",
+            "is_answerable": false,
+            "score": 0.392807,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1290",
+            "is_answerable": true,
+            "score": 0.9497,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1292",
+            "is_answerable": true,
+            "score": 0.663783,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1298",
+            "is_answerable": true,
+            "score": 0.994827,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1303",
+            "is_answerable": true,
+            "score": 0.523717,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1316",
+            "is_answerable": false,
+            "score": 0.438526,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1319",
+            "is_answerable": true,
+            "score": 0.765798,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1320",
+            "is_answerable": true,
+            "score": 0.712841,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1332",
+            "is_answerable": false,
+            "score": 0.645116,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1335",
+            "is_answerable": false,
+            "score": 0.579572,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1336",
+            "is_answerable": false,
+            "score": 0.706026,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1337",
+            "is_answerable": true,
+            "score": 0.872803,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1339",
+            "is_answerable": false,
+            "score": 0.44544,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1344",
+            "is_answerable": true,
+            "score": 0.855141,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1352",
+            "is_answerable": true,
+            "score": 0.975571,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1359",
+            "is_answerable": false,
+            "score": 0.93187,
+            "answered": true,
+            "has_relevant_in_top_5": false,
+            "outcome": "unsupported_answer"
+          },
+          {
+            "query_id": "1362",
+            "is_answerable": true,
+            "score": 0.629397,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1363",
+            "is_answerable": true,
+            "score": 0.472655,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1368",
+            "is_answerable": false,
+            "score": 0.497519,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1370",
+            "is_answerable": false,
+            "score": 0.517038,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1379",
+            "is_answerable": true,
+            "score": 0.744423,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1382",
+            "is_answerable": false,
+            "score": 0.426106,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1385",
+            "is_answerable": false,
+            "score": 0.352517,
+            "answered": false,
+            "has_relevant_in_top_5": false,
+            "outcome": "abstained"
+          },
+          {
+            "query_id": "1389",
+            "is_answerable": true,
+            "score": 0.946363,
+            "answered": true,
+            "has_relevant_in_top_5": true,
+            "outcome": "supported_answer"
+          },
+          {
+            "query_id": "1395",
+            "is_answerable": true,
+            "score": 0.315185,
+            "answered": false,
+            "has_relevant_in_top_5": true,
+            "outcome": "abstained"
+          }
+        ]
+      },
+      "conformal_oof": {
+        "calibration": {
+          "threshold": 0.9301887286132386,
+          "empirical_far": 0.02564102564102564,
+          "clopper_pearson_ucb": 0.049978391232913644,
+          "alpha": 0.05,
+          "delta": 0.05,
+          "num_hypotheses": 1,
+          "n_calibration": 234,
+          "false_answers": 6,
+          "certified": true
+        },
+        "test_summary": {
+          "metrics_ci95": {
+            "false_answer_rate": {
+              "estimate": 0.0337,
+              "ci95_lower": 0.0,
+              "ci95_upper": 0.0761
+            },
+            "coverage": {
+              "estimate": 0.218,
+              "ci95_lower": 0.1643,
+              "ci95_upper": 0.2759
+            },
+            "supported_answer_rate": {
+              "estimate": 0.218,
+              "ci95_lower": 0.1643,
+              "ci95_upper": 0.2759
+            },
+            "global_answer_precision": {
+              "estimate": 0.9388,
+              "ci95_lower": 0.8611,
+              "ci95_upper": 1.0
+            },
+            "abstention_f1": {
+              "estimate": 0.5059,
+              "ci95_lower": 0.439,
+              "ci95_upper": 0.5689
+            }
+          },
+          "descriptive_auroc": 0.8069,
+          "risk_coverage_curve": [
+            {
+              "answered_fraction": 0.1,
+              "threshold_at_point": 0.9507,
+              "unsupported_risk": 0.0333,
+              "false_answer_rate": 0.0112,
+              "answerable_coverage": 0.1374
+            },
+            {
+              "answered_fraction": 0.2,
+              "threshold_at_point": 0.9227,
+              "unsupported_risk": 0.05,
+              "false_answer_rate": 0.0337,
+              "answerable_coverage": 0.2701
+            },
+            {
+              "answered_fraction": 0.3,
+              "threshold_at_point": 0.8623,
+              "unsupported_risk": 0.0667,
+              "false_answer_rate": 0.0562,
+              "answerable_coverage": 0.4028
+            },
+            {
+              "answered_fraction": 0.4,
+              "threshold_at_point": 0.7877,
+              "unsupported_risk": 0.125,
+              "false_answer_rate": 0.0899,
+              "answerable_coverage": 0.5308
+            },
+            {
+              "answered_fraction": 0.5,
+              "threshold_at_point": 0.7172,
+              "unsupported_risk": 0.1467,
+              "false_answer_rate": 0.1236,
+              "answerable_coverage": 0.6588
+            },
+            {
+              "answered_fraction": 0.6,
+              "threshold_at_point": 0.6507,
+              "unsupported_risk": 0.2111,
+              "false_answer_rate": 0.2584,
+              "answerable_coverage": 0.7441
+            },
+            {
+              "answered_fraction": 0.7,
+              "threshold_at_point": 0.5929,
+              "unsupported_risk": 0.281,
+              "false_answer_rate": 0.4382,
+              "answerable_coverage": 0.8104
+            },
+            {
+              "answered_fraction": 0.8,
+              "threshold_at_point": 0.4992,
+              "unsupported_risk": 0.3292,
+              "false_answer_rate": 0.573,
+              "answerable_coverage": 0.8957
+            },
+            {
+              "answered_fraction": 0.9,
+              "threshold_at_point": 0.3902,
+              "unsupported_risk": 0.3852,
+              "false_answer_rate": 0.7528,
+              "answerable_coverage": 0.9621
+            },
+            {
+              "answered_fraction": 1.0,
+              "threshold_at_point": 0.278,
+              "unsupported_risk": 0.43,
+              "false_answer_rate": 1.0,
+              "answerable_coverage": 1.0
+            }
+          ],
+          "outcome_counts": {
+            "supported_answer": 46,
+            "unsupported_answer_total": 3,
+            "unsupported_answer_on_answerable": 0,
+            "false_answer_on_unanswerable": 3,
+            "abstained_total": 251,
+            "abstained_correct_unanswerable": 86,
+            "abstained_missed_answerable": 165
+          }
+        }
+      }
+    }
+  }
+}

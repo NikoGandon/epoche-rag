@@ -44,6 +44,13 @@ class SearchMode(StrEnum):
     HYBRID_RERANK = "hybrid_rerank"
 
 
+class QueryProfile(StrEnum):
+    """Execution profile for POST /v1/query."""
+
+    RERANK = "rerank"
+    FAST = "fast"
+
+
 class StageLatenciesMs(StrictModel):
     """Wall-clock latencies in milliseconds for each retrieval stage."""
 
@@ -60,7 +67,7 @@ class SearchRequest(StrictModel):
     """Request payload for POST /v1/search."""
 
     query: str = Field(min_length=1)
-    mode: SearchMode = SearchMode.HYBRID_RERANK
+    mode: SearchMode | None = None
     top_k: int = Field(default=10, ge=1, le=100)
 
 

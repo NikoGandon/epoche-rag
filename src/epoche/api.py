@@ -5,10 +5,12 @@ from __future__ import annotations
 import math
 import threading
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from typing import Any, TypeVar
 
-from fastapi import FastAPI
+import psycopg
+from fastapi import FastAPI, HTTPException
 
 from epoche.config import Settings
 from epoche.db import connect, count_documents, fetch_all_documents
@@ -20,6 +22,7 @@ from epoche.reranker import CrossEncoderReranker, Reranker
 from epoche.schemas import (
     DecisionStatus,
     HealthResponse,
+    QueryProfile,
     QueryRequest,
     QueryResponse,
     ScoredDocument,
@@ -29,9 +32,15 @@ from epoche.schemas import (
     StageLatenciesMs,
 )
 
+_T = TypeVar("_T")
+
+
+class RerankerUnavailableError(RuntimeError):
+    """Raised when a reranking operation is requested while no reranker is loaded."""
+
 
 class SearchEngine:
-    """Orchestrates dense, lexical, RRF, cross-encoder reranking, and non-LLM abstention."""
+    """Orchestrates dense, lexical, RRF, optional cross-encoder reranking, and abstention."""
 
     def __init__(
         self,
@@ -40,8 +49,10 @@ class SearchEngine:
         index_name: str,
         embedder: Embedder,
         bm25: Bm25Retriever,
-        reranker: Reranker,
+        reranker: Reranker | None = None,
     ) -> None:
+        if settings.query_profile == QueryProfile.RERANK and reranker is None:
+            raise ValueError("A reranker must be provided when query_profile='rerank'.")
         self._settings = settings
         self._index_name = index_name
         self._embedder = embedder
@@ -50,16 +61,23 @@ class SearchEngine:
         # FastAPI runs sync endpoints in a thread pool; PyStemmer (BM25) and the
         # torch models are not guaranteed thread-safe, so inference is serialized.
         self._inference_lock = threading.Lock()
+        # Persistent psycopg connection reused across requests (auto-reconnecting).
+        self._db_lock = threading.Lock()
+        self._conn: psycopg.Connection[Any] | None = None
 
     @classmethod
     def from_settings(cls, settings: Settings | None = None) -> SearchEngine:
-        """Build a live SearchEngine using configured BGE + CrossEncoder models and Postgres."""
+        """Build a live SearchEngine using configured BGE + optional CrossEncoder and Postgres."""
         cfg = settings or Settings()
         embedder = BgeEmbedder(
             model_name=cfg.embedding_model,
             query_prefix=cfg.bge_query_prefix,
         )
-        reranker = CrossEncoderReranker(model_name=cfg.reranker_model)
+        reranker: Reranker | None = (
+            CrossEncoderReranker(model_name=cfg.reranker_model)
+            if cfg.query_profile == QueryProfile.RERANK
+            else None
+        )
         with connect(cfg.database_url) as conn:
             docs = fetch_all_documents(conn, cfg.default_index_name)
         bm25 = Bm25Retriever(docs)
@@ -71,9 +89,38 @@ class SearchEngine:
             reranker=reranker,
         )
 
+    def _get_conn_unlocked(self) -> psycopg.Connection[Any]:
+        if self._conn is None or self._conn.closed:
+            self._conn = connect(self._settings.database_url)
+        return self._conn
+
+    def _reset_conn_unlocked(self) -> None:
+        if self._conn is not None:
+            if not self._conn.closed:
+                self._conn.close()
+            self._conn = None
+
+    def _run_db(self, fn: Callable[[psycopg.Connection[Any]], _T]) -> _T:
+        """Execute a read-only DB operation on the persistent connection with auto-reconnect."""
+        with self._db_lock:
+            for attempt in range(2):
+                conn = self._get_conn_unlocked()
+                try:
+                    with conn.transaction():
+                        return fn(conn)
+                except (psycopg.OperationalError, psycopg.InterfaceError):
+                    self._reset_conn_unlocked()
+                    if attempt == 1:
+                        raise
+            raise AssertionError("unreachable")  # pragma: no cover
+
+    def close(self) -> None:
+        """Close the persistent PostgreSQL connection if open."""
+        with self._db_lock:
+            self._reset_conn_unlocked()
+
     def health(self) -> HealthResponse:
-        with connect(self._settings.database_url) as conn:
-            doc_count = count_documents(conn, self._index_name)
+        doc_count = self._run_db(lambda conn: count_documents(conn, self._index_name))
         return HealthResponse(status="ok", database="ok", document_count=doc_count)
 
     def search(self, request: SearchRequest) -> SearchResponse:
@@ -93,23 +140,34 @@ class SearchEngine:
         rerank_ms: float | None = None
 
         candidates_k = max(self._settings.retrieval_candidates, request.top_k)
+        effective_mode = (
+            request.mode
+            if request.mode is not None
+            else (
+                SearchMode.HYBRID_RRF
+                if self._settings.query_profile == QueryProfile.FAST
+                else SearchMode.HYBRID_RERANK
+            )
+        )
 
-        if request.mode == SearchMode.DENSE:
-            with connect(self._settings.database_url) as conn:
-                dense = DenseRetriever(conn, self._index_name, self._embedder)
-                results, embedding_ms, dense_ms = dense.search_with_timings(
-                    request.query,
-                    top_k=request.top_k,
-                )
-        elif request.mode == SearchMode.BM25:
+        if effective_mode == SearchMode.HYBRID_RERANK and self._reranker is None:
+            raise RerankerUnavailableError(
+                "Search mode 'hybrid_rerank' is unavailable when "
+                "query_profile='fast' (no cross-encoder loaded)."
+            )
+
+        if effective_mode == SearchMode.DENSE:
+            results, embedding_ms, dense_ms = self._run_db(
+                lambda conn: DenseRetriever(conn, self._index_name, self._embedder)
+                .search_with_timings(request.query, top_k=request.top_k)
+            )
+        elif effective_mode == SearchMode.BM25:
             results, bm25_ms = self._bm25.search_with_timing(request.query, top_k=request.top_k)
         else:
-            with connect(self._settings.database_url) as conn:
-                dense = DenseRetriever(conn, self._index_name, self._embedder)
-                dense_hits, embedding_ms, dense_ms = dense.search_with_timings(
-                    request.query,
-                    top_k=candidates_k,
-                )
+            dense_hits, embedding_ms, dense_ms = self._run_db(
+                lambda conn: DenseRetriever(conn, self._index_name, self._embedder)
+                .search_with_timings(request.query, top_k=candidates_k)
+            )
             bm25_hits, bm25_ms = self._bm25.search_with_timing(request.query, top_k=candidates_k)
 
             t_f0 = time.perf_counter()
@@ -120,9 +178,10 @@ class SearchEngine:
             )
             fusion_ms = (time.perf_counter() - t_f0) * 1000.0
 
-            if request.mode == SearchMode.HYBRID_RRF:
+            if effective_mode == SearchMode.HYBRID_RRF:
                 results = fused[: request.top_k]
             else:
+                assert self._reranker is not None
                 head = fused[: self._settings.rerank_candidates]
                 tail = fused[self._settings.rerank_candidates :]
                 reranked_head, rerank_ms = self._reranker.rerank_with_timing(request.query, head)
@@ -132,7 +191,7 @@ class SearchEngine:
         total_ms = (time.perf_counter() - t_start) * 1000.0
         return SearchResponse(
             query=request.query,
-            mode=request.mode,
+            mode=effective_mode,
             results=tuple(results),
             latencies_ms=StageLatenciesMs(
                 embedding_ms=embedding_ms,
@@ -148,30 +207,39 @@ class SearchEngine:
         t_start = time.perf_counter()
         candidates_k = self._settings.retrieval_candidates
 
-        with connect(self._settings.database_url) as conn:
-            dense = DenseRetriever(conn, self._index_name, self._embedder)
-            dense_hits, embedding_ms, dense_ms = dense.search_with_timings(
-                request.query,
-                top_k=candidates_k,
-            )
+        dense_hits, embedding_ms, dense_ms = self._run_db(
+            lambda conn: DenseRetriever(conn, self._index_name, self._embedder)
+            .search_with_timings(request.query, top_k=candidates_k)
+        )
         bm25_hits, bm25_ms = self._bm25.search_with_timing(request.query, top_k=candidates_k)
 
         t_f0 = time.perf_counter()
         fused_top = reciprocal_rank_fusion(
             [dense_hits, bm25_hits],
             k=self._settings.rrf_k,
-            top_k=self._settings.rerank_candidates,
+            top_k=max(self._settings.rerank_candidates, request.top_k),
         )
         fusion_ms = (time.perf_counter() - t_f0) * 1000.0
 
-        reranked_top, rerank_ms = self._reranker.rerank_with_timing(request.query, fused_top)
-
-        t_g0 = time.perf_counter()
-        decision = decide(reranked_top, threshold=self._settings.abstention_threshold)
-        gate_ms = (time.perf_counter() - t_g0) * 1000.0
+        rerank_ms: float | None = None
+        if self._settings.query_profile == QueryProfile.FAST:
+            t_g0 = time.perf_counter()
+            decision = decide(dense_hits, threshold=self._settings.fast_abstention_threshold)
+            gate_ms = (time.perf_counter() - t_g0) * 1000.0
+            ranked_passages = fused_top
+        else:
+            if self._reranker is None:
+                raise RerankerUnavailableError(
+                    "Cross-encoder reranker is required when query_profile='rerank'."
+                )
+            reranked_top, rerank_ms = self._reranker.rerank_with_timing(request.query, fused_top)
+            t_g0 = time.perf_counter()
+            decision = decide(reranked_top, threshold=self._settings.abstention_threshold)
+            gate_ms = (time.perf_counter() - t_g0) * 1000.0
+            ranked_passages = reranked_top
 
         passages: tuple[ScoredDocument, ...] = (
-            tuple(reranked_top[: request.top_k])
+            tuple(ranked_passages[: request.top_k])
             if decision.status == DecisionStatus.ANSWERABLE
             else ()
         )
@@ -211,7 +279,11 @@ def create_app(
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         if "engine" not in active_engine:
             active_engine["engine"] = SearchEngine.from_settings(settings)
-        yield
+        try:
+            yield
+        finally:
+            if "engine" in active_engine:
+                active_engine["engine"].close()
 
     app = FastAPI(
         title="Épochè RAG API",
@@ -229,7 +301,10 @@ def create_app(
 
     @app.post("/v1/search", response_model=SearchResponse)
     def search(payload: SearchRequest) -> SearchResponse:
-        return _get_engine().search(payload)
+        try:
+            return _get_engine().search(payload)
+        except RerankerUnavailableError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.post("/v1/query", response_model=QueryResponse)
     def query(payload: QueryRequest) -> QueryResponse:

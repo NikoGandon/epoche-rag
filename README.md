@@ -1,20 +1,24 @@
 # Épochè (`epoche-rag`)
 
-> **ἐποχή** (*épochè*) : chez les sceptiques grecs, la suspension du jugement faute de preuve suffisante.
+[![CI](https://github.com/NikoGandon/epoche-rag/actions/workflows/ci.yml/badge.svg)](https://github.com/NikoGandon/epoche-rag/actions/workflows/ci.yml)
 
-Moteur de recherche hybride (`pgvector` HNSW + `bm25s` + RRF + cross-encoder) qui **s'abstient de répondre dans le code, sans LLM**, lorsqu'il ne trouve pas de preuve suffisante. Évalué sur **BEIR SciFact** (annotations humaines), avec un seuil d'abstention calibré sur `train` et mesuré une seule fois sur `test`.
+> **ἐποχή** (*épochè*) : chez les sceptiques grecs, la suspension du jugement faute de preuve suffisante. **Épochè est la porte d'abstention qui se place avant le G de RAG.**
+
+**Jusqu'où un moteur de recherche peut-il savoir qu'il n'a pas la réponse, sans LLM ?** Étude reproductible sur **BEIR SciFact** (`pgvector` HNSW + `bm25s` + RRF + cross-encoder), avec découpage sans fuite par graphe biparti, protocole initial calibré sur `train` et mesuré une seule fois sur `test`, puis extensions rapportées à part.
+
+![Abstention hors LLM sur BEIR SciFact — courbe FAR vs couverture](docs/risk_coverage.png)
 
 ## En bref
 
-1. **L'hybride RRF est le meilleur compromis** : `nDCG@10 = 0,722`, soit `+3,6 pts` sur BM25 (IC 95 % `[+1,5 ; +5,6]`), pour `~8 ms`. Aucun des deux cross-encoders testés ne fait mieux (`MiniLM` : `-2,0 pts` ; `bge-reranker-base` : `+0,1 pt` pour 110× la latence).
-2. **L'abstention hors LLM fonctionne, mais dépasse sa cible** : avec un seuil gelé sur `train`, **85,5 %** des réponses données sur `test` sont appuyées par un document pertinent (`59/69`), pour `28,9 %` de questions répondues. Le taux de réponses à tort monte à `9,0 %` (IC `[3,6 ; 15,4]`) contre `5 %` visés.
-3. **Le score de recherche seul ne suffit pas** : AUROC `≈ 0,70`. Une question sans réponse ressemble trop aux résumés voisins du corpus. La suite logique est une vérification sémantique (NLI), pas un meilleur seuil.
+- **Quand le système répond, la réponse est appuyée à 92–96 %** : avec le profil `fast` par défaut (`dense_cosine`, seuil conformal LTT `m = 1` à `τ = 0,8428`, `~8 ms`), `93,2 %` des réponses émises sur `test` contiennent un document pertinent en top-5, pour `2,2 %` (`2/89`) de réponses à tort et `19,9 %` de couverture (jusqu'à `96,2 %` de précision / `1,1 %–3,4 %` de FAR selon les variantes conformales).
+- **Répondre plus souvent impose d'accepter plus de risque — et le reranker ne vaut pas 110× la latence** : l'hybride RRF seul (`~8 ms`) obtient le meilleur compromis en recherche (`nDCG@10 = 0,722`, `+3,6 pts` sur BM25, IC `[+1,5 ; +5,6]`), les deux cross-encoders n'apportent aucun gain mesurable (`bge-reranker-base` : `+0,1 pt` pour `~870 ms`), et la calibration conformale de `bge-reranker-base` (`3/89` FAR, `24,2 %` couverture) retombe exactement sur le point déjà atteint par `dense_cosine` empirique en `~8 ms`.
+- **Combiner 7 signaux simples fait gagner `+19 pts` à risque modéré, mais rien à très faible risque** : une régression logistique sur 7 signaux dense + BM25 (`~8 ms`) monte l'AUROC de `0,716 → 0,813` et porte la couverture descriptive à `FAR ≤ 10 %` (`8/89`) de `38,9 %` à `58,3 %` (`+19,4 pts`), sans gain net jusqu'à `FAR ≤ 5 %`. Pour progresser dans la zone très bas risque, les étapes suivantes sont un **second corpus vierge** (pour valider les choix promus après `test`) puis une **vérification sémantique (NLI)**.
 
-Les résultats négatifs sont conservés et détaillés ci-dessous et dans [`docs/decisions.md`](docs/decisions.md).
+Les résultats négatifs et le détail statistique (IC 95 % bootstrap, calibration conformale, limites hors-distribution) sont conservés ci-dessous et dans [`docs/decisions.md`](docs/decisions.md).
 
 ## Exemple
 
-Après `make reproduce` puis `make api` (voir [§ 6](#6-reproductibilité)) :
+Après `make reproduce` puis `make api` (profil `fast` par défaut : `hybrid_rrf` + porte `dense_cosine` conformale `m = 1`, `~23 ms` P50 par requête API mesurés sur Apple M5, avec connexion PostgreSQL persistante, voir [§ 6](#6-reproductibilité)) :
 
 ```bash
 curl -s -X POST http://127.0.0.1:8000/v1/query \
@@ -26,8 +30,8 @@ curl -s -X POST http://127.0.0.1:8000/v1/query \
 // extrait de la réponse
 {
   "status": "ANSWERABLE",
-  "score": 0.9986,
-  "threshold": 0.9629,
+  "score": 0.8759,
+  "threshold": 0.8428,
   "passages": [
     {"doc_id": "5953485", "title": "ADAR1 Forms a Complex with Dicer to Promote MicroRNA Processing and RNA-Induced Gene Silencing", "text": "..."}
   ]
@@ -42,7 +46,7 @@ curl -s -X POST http://127.0.0.1:8000/v1/query \
 
 ```jsonc
 // extrait de la réponse
-{"status": "ABSTAINED", "score": 0.4755, "threshold": 0.9629, "passages": []}
+{"status": "ABSTAINED", "score": 0.8032, "threshold": 0.8428, "passages": []}
 ```
 
 Le corpus contient des résumés voisins (carence en vitamine D, fractures sous bisphosphonates), mais aucun ne traite la question : le système s'abstient au lieu de citer un passage proche.
@@ -112,10 +116,12 @@ Le corpus contient des résumés voisins (carence en vitamine D, fractures sous 
 
 ### Mesure finale unique sur `test` (IC 95 % bootstrap, 10 000 tirages, `seed=42`)
 
-| Porte ($\tau$ gelé sur `train`) | Réponses à tort (FAR) | Couverture | Réponse appuyée | Précision globale des réponses | F1 abstention | AUROC *(descriptif)* |
+*Note sur les définitions : dans les tableaux d'abstention (comme dans la figure en tête), `Couverture` mesure la part de questions **avec réponse** auxquelles le système répond (`/211`) et `FAR` la part de questions **sans réponse** auxquelles il répond à tort (`/89`). Le tableau de la courbe risque-couverture ci-dessous porte sur l'ensemble des `300` requêtes.*
+
+| Porte ($\tau$ gelé sur `train`) | Réponses à tort (FAR) | Couverture (avec réponse) | Réponse appuyée | Précision globale des réponses | F1 abstention | AUROC *(descriptif)* |
 |---|---:|---:|---:|---:|---:|---:|
-| **`bge-reranker-base`** *(porte principale, `τ=0.962920`)* | **9.0 %** `[3.6 %, 15.4 %]` | **28.9 %** `[22.9 %, 35.0 %]` | **28.0 %** `[22.1 %, 34.1 %]` | **85.5 %** `[76.7 %, 93.1 %]` (`59/69`) | **0.5062** `[0.4373, 0.5697]` | **0.7009** |
-| `dense_cosine` *(référence, `τ=0.838138`)* | 3.4 % `[0.0 %, 7.5 %]` | 24.2 % `[18.6 %, 30.0 %]` | 23.7 % `[18.2 %, 29.5 %]` | 92.6 % `[84.9 %, 98.3 %]` (`50/54`) | 0.5134 `[0.4472, 0.5754]` | 0.7164 |
+| **`bge-reranker-base`** *(porte principale, `τ=0.962920`)* | **9.0 %** (`8/89`) `[3.6 %, 15.4 %]` | **28.9 %** (`61/211`) `[22.9 %, 35.0 %]` | **28.0 %** `[22.1 %, 34.1 %]` | **85.5 %** `[76.7 %, 93.1 %]` (`59/69`) | **0.5062** `[0.4373, 0.5697]` | **0.7009** |
+| `dense_cosine` *(référence, `τ=0.838138`)* | 3.4 % (`3/89`) `[0.0 %, 7.5 %]` | 24.2 % (`51/211`) `[18.6 %, 30.0 %]` | 23.7 % `[18.2 %, 29.5 %]` | 92.6 % `[84.9 %, 98.3 %]` (`50/54`) | 0.5134 `[0.4472, 0.5754]` | 0.7164 |
 
 - **3 issues sur `test` (`300` requêtes)** :
   - `bge-reranker-base` : `59` réponses appuyées, `10` sans preuve (`2` sur *avec réponse* + `8` à tort sur *sans réponse*), `231` abstentions (`81` justifiées + `150` manquées).
@@ -137,21 +143,49 @@ Le corpus contient des résumés voisins (carence en vitamine D, fractures sous 
 | 70 % | 31.4 % | 50.6 % | 31.4 % | 51.7 % |
 | 100 % *(sans abstention)* | 43.0 % | 100.0 % | 42.3 % | 100.0 % |
 
+### Extensions — Calibration conformale (LTT) & porte multi-signaux
+
+Évaluées sur le même split sans fuite `scifact_abstention` (`make eval-b-ext`, détails dans [`artifacts/experiment_b_extensions.json`](artifacts/experiment_b_extensions.json)) :
+
+- **Calibration conformale (Learn-then-Test + Clopper-Pearson, $\alpha = 5\%$, $\delta = 5\%$)** : sur les portes à score fixe (`dense_cosine`, `bge-reranker-base`, aucun paramètre appris sur `train`), on teste les seuils en séquence fixe du plus conservateur au plus permissif tant que la borne supérieure binomiale exacte reste $\le 5\%$ (`6/234` pour une porte, `4/234` avec correction de Bonferroni $m = 3$ contre le *winner's curse*). Cela ne déplace pas la courbe : on échange de la couverture contre une garantie à taille finie sur `train`.
+- **Porte multi-signaux (régression logistique L2 avant NLI)** : combine des signaux de *Query Performance Prediction* (7 signaux dense + BM25 en ~8 ms ; 10 signaux avec reranker). Les seuils $\tau$ sont calibrés sur les prédictions hors-plis (validation croisée 5 plis **groupée par composante connexe** sur `train`), puis appliqués au modèle final réentraîné sur `train`. Comme l'échelle du modèle réentraîné peut différer légèrement de celle des 5 modèles de plis, la variante conformale OOF est étiquetée **approchée** (une garantie formelle de taille finie exigerait un split dédié entraînement/calibration).
+
+| Variante (`test`, $\tau$ gelé sur `train`) | Calib. (`k/234`) | Réponses à tort (FAR) | Couverture (avec réponse) | Précision globale | AUROC *(desc.)* |
+|---|---:|---:|---:|---:|---:|
+| `bge-reranker-base` — Conformal LTT (`m=1`) | `6/234` (`τ=0.9785`) | 3.4 % (`3/89`) `[0.0 %, 7.6 %]` | 24.2 % (`51/211`) `[18.5 %, 30.1 %]` | 94.4 % `[87.5 %, 100.0 %]` | 0.7009 |
+| `bge-reranker-base` — Conformal LTT (`m=3`, Bonf.) | `4/234` (`τ=0.9833`) | 2.2 % (`2/89`) `[0.0 %, 5.9 %]` | 23.7 % (`50/211`) `[18.1 %, 29.6 %]` | 96.2 % `[90.0 %, 100.0 %]` | 0.7009 |
+| `dense_cosine` — Conformal LTT (`m=1`, ~8 ms) | `6/234` (`τ=0.8428`) | 2.2 % (`2/89`) `[0.0 %, 5.8 %]` | 19.9 % (`42/211`) `[14.7 %, 25.5 %]` | 93.2 % `[84.8 %, 100.0 %]` | 0.7164 |
+| `dense_cosine` — Conformal LTT (`m=3`, ~8 ms) | `4/234` (`τ=0.8621`) | 1.1 % (`1/89`) `[0.0 %, 3.7 %]` | 12.3 % (`26/211`) `[8.1 %, 16.9 %]` | 92.6 % `[81.0 %, 100.0 %]` | 0.7164 |
+| Multi-signal rapide (7 signaux, ~8 ms) — emp. OOF | `11/234` (`τ=0.9127`) | 4.5 % (`4/89`) `[1.0 %, 9.3 %]` | 23.2 % (`49/211`) `[17.8 %, 29.1 %]` | 92.5 % `[84.5 %, 98.3 %]` | **0.8133** |
+| Multi-signal rapide (7 signaux, ~8 ms) — conf. approché OOF | `6/234` (`τ=0.9371`) | 2.2 % (`2/89`) `[0.0 %, 5.7 %]` | 15.2 % (`32/211`) `[10.5 %, 20.2 %]` | 94.1 % `[85.0 %, 100.0 %]` | **0.8133** |
+| Multi-signal complet (10 signaux, +rerank) — emp. OOF | `11/234` (`τ=0.9111`) | 4.5 % (`4/89`) `[1.0 %, 9.3 %]` | 30.8 % (`65/211`) `[24.8 %, 37.2 %]` | 94.2 % `[87.9 %, 98.7 %]` | 0.8069 |
+| Multi-signal complet (10 signaux, +rerank) — conf. approché OOF | `6/234` (`τ=0.9302`) | 3.4 % (`3/89`) `[0.0 %, 7.6 %]` | 21.8 % (`46/211`) `[16.4 %, 27.6 %]` | 93.9 % `[86.1 %, 100.0 %]` | 0.8069 |
+
+- **Lecture honnête des résultats** :
+  - **Petits effectifs** : les écarts de FAR entre `3,4 %`, `2,2 %` et `1,1 %` représentent respectivement `3`, `2` et `1` requête sur `89`. En calibration conformale (`m = 1`), `bge-reranker-base` (`3/89`, `24,2 %`, `~870 ms`) reproduit exactement le point de `dense_cosine` empirique (`3/89`, `24,2 %`, `~8 ms`).
+  - **AUROC global vs queue bas risque** : à latence égale (`~8 ms`), le multi-signal rapide gagne `+9,7 pts` d'AUROC sur `dense_cosine` (`0,716 → 0,813`), mais **sans gain net jusqu'à `FAR ≤ 5 %`** (en calibration conformale approchée, il couvre même moins que `dense_cosine` : `15,2 %` vs `19,9 %`). En lecture descriptive sur `test` (seuil a posteriori), la couverture passe de `19,4 %` à `15,2 %` à `FAR ≤ 2 %` (`1/89`), de `27,0 %` à `32,2 %` à `FAR ≤ 5 %` (`4/89`), et bondit de `38,9 %` à **`58,3 %`** (`+19,4 pts`) à `FAR ≤ 10 %` (`8/89`) : les signaux combinés aident nettement à risque modéré, pas dans la queue très stricte.
+  - **Poids standardisés** (`multisignal_fast`) : les plus forts coefficients portent sur `dense_std_top5` (`+0,72`), `bm25_margin_ratio` (`+0,43`) et `top5_overlap` (`+0,32`), tandis que `dense_top1` est proche de zéro (`-0,03`). Ces signaux étant fortement corrélés, un coefficient faible traduit une redondance avec la dispersion et les marges — pas l'inutilité du score `top-1` pris isolément.
+- **Note méthodologique** : ces extensions ayant été construites après la mesure unique de l'Expérience B, leurs chiffres sur `test` sont présentés séparément de la pré-inscription initiale et restent à confirmer sur un second jeu de données.
+
 ---
 
 ## 4. Limites
 
-1. **Annotations SciFact incomplètes** : un résumé non annoté du corpus peut apporter une preuve partielle à une question classée « sans réponse ».
-2. **Taille du `test`** : `89` questions sans réponse entraînent des intervalles de confiance larges (`[3,6 %, 15,4 %]`).
-3. **Index de l'API** : `/v1/query` interroge l'index complet (`scifact_full`, `5 183` docs) avec le seuil `τ = 0.9629197120666504` calibré sur l'index réduit (`scifact_abstention`, `4 979` docs).
+1. **Décalage de distribution des requêtes (*claims* vs mots-clés / questions)** : SciFact ne contient que des affirmations scientifiques complètes, et les modèles utilisés mesurent la *pertinence*, pas l'*answerability*. Hors distribution, en profil `fast` (`τ = 0,843`), un mot-clé isolé présent dans un titre comme `"microRNA"` passe `ANSWERABLE` (`0,856`) tandis qu'une question ouverte (`"What is Dicer required for?"`) s'abstient (`0,648`) ; en profil `rerank`, `"cancer"` et `"microRNA"` dépassent tous deux `0,98` et le comportement sur les négations reste variable. La porte est calibrée uniquement pour des affirmations de même forme que le jeu de calibration.
+2. **Annotations SciFact incomplètes** : un résumé non annoté du corpus peut apporter une preuve partielle à une question classée « sans réponse ».
+3. **Taille et épuisement du `test`** : `89` questions sans réponse entraînent des intervalles de confiance larges (`[3,6 %, 15,4 %]`). De plus, avec les extensions post-hoc (calibration conformale et porte multi-signaux), plusieurs variantes ont désormais été mesurées sur ces mêmes `89` questions : le jeu `test` SciFact est **épuisé**, et la validation définitive du profil `fast` par défaut (ainsi que toute étape NLI) devra être menée sur un **second corpus vierge**.
+4. **Index de l'API** : `/v1/query` interroge l'index complet (`scifact_full`, `5 183` docs) avec un seuil calibré sur l'index réduit (`scifact_abstention`, `4 979` docs).
 
 ---
 
 ## 5. API & CI
 
 - `GET /health` : état PostgreSQL et nombre de documents indexés.
-- `POST /v1/search` : `mode` (`dense` | `bm25` | `hybrid_rrf` | `hybrid_rerank`), `top_k`, passages, scores et latences par étape.
-- `POST /v1/query` : pipeline calibré (`hybrid_rerank` top-20 + `gate.decide`, `τ = 0.9629197120666504`) → `ANSWERABLE` avec passages citables ou `ABSTAINED` avec `score` (`null` si index vide) et `threshold`.
+- `POST /v1/search` : `mode` (`dense` | `bm25` | `hybrid_rrf` | `hybrid_rerank` ; omis par défaut → suit le profil actif : `hybrid_rrf` en `fast`, `hybrid_rerank` en `rerank`), `top_k`, passages, scores et latences par étape.
+- `POST /v1/query` : deux profils configurables via `EPOCHE_QUERY_PROFILE` :
+  - `fast` *(défaut, promu après l'Expérience B)* : `hybrid_rrf` + porte `dense_cosine` au seuil conformal LTT `m = 1` (`τ = 0.8428447842597961`, `~23 ms` P50 / `~26 ms` P95 par requête API mesurés sur Apple M5, dont `~13 ms` d'embedding de la requête, avec connexion PostgreSQL persistante, sans charger le cross-encoder en mémoire ; `93,2 %` de précision globale et `2/89` FAR sur `test`). Surchargable via `EPOCHE_FAST_ABSTENTION_THRESHOLD` (ex. `0.862134` pour la borne Bonferroni `m = 3` qui couvre formellement le choix parmi les 3 portes même a posteriori, ou `0.838138` pour le seuil empirique).
+  - `rerank` : `hybrid_rerank` top-20 (`bge-reranker-base`) + `gate.decide` (`τ = 0.9629197120666504` par défaut, seuil pré-inscrit ; surchargable via `EPOCHE_ABSTENTION_THRESHOLD=0.978528` pour le seuil conformal `m = 1`, `~870 ms`).
+  - Retourne `ANSWERABLE` avec passages citables ou `ABSTAINED` avec `score` (`null` si index vide) et `threshold`.
 - **CI** : `ruff`, `mypy --strict` et `pytest` sur `pgvector/pgvector:pg16` avec faux modèles injectés (sans téléchargement de modèles).
 
 ---
@@ -167,7 +201,8 @@ make reproduce
 Lancer l'API après l'indexation :
 
 ```bash
-make api
+make api         # profil par défaut : fast (RRF + porte dense_cosine conformale, ~23 ms/req API)
+make api-rerank  # profil rerank (bge-reranker-base, ~870 ms/req API)
 ```
 
 Sommes de contrôle des données téléchargées :

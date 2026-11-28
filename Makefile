@@ -1,4 +1,4 @@
-.PHONY: up down sync check test eval-a eval-b api reproduce
+.PHONY: up down sync check test eval-a eval-b eval-b-ext plot api api-rerank reproduce
 
 up:
 	docker compose up -d --wait
@@ -26,7 +26,16 @@ eval-b:
 	uv run python -m epoche.embeddings --index scifact_abstention
 	uv run python -m evals.run_abstention
 
+eval-b-ext:
+	uv run python -m evals.run_abstention_extensions
+
+plot:
+	uv run python -m evals.plot_risk_coverage
+
 api:
 	uv run uvicorn epoche.api:app --host 127.0.0.1 --port 8000
 
-reproduce: sync up check eval-a eval-b
+api-rerank:
+	EPOCHE_QUERY_PROFILE=rerank uv run uvicorn epoche.api:app --host 127.0.0.1 --port 8000
+
+reproduce: sync up check eval-a eval-b eval-b-ext plot
