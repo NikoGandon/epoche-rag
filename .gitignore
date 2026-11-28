@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+
+# Data & caches (downloaded / generated locally; experiment JSON reports in artifacts/ are tracked)
+data/
+artifacts/*
+!artifacts/experiment_*.json
+
+# Environment & OS
+.env
+.DS_Store
