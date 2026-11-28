@@ -93,6 +93,25 @@ def build_risk_coverage_svg(
 
     bge_res = exp_b["test_results"]["cross_encoder_bge_base"]
     dense_res = exp_b["test_results"]["dense_cosine"]
+    split_counts = exp_b.get("split_counts", {})
+    n_ans = int(split_counts.get("test_answerable", 211))
+    n_unans = int(
+        split_counts.get("eval_unanswerable", split_counts.get("test_unanswerable", 89))
+    )
+    n_eval_clusters = int(
+        split_counts.get(
+            "eval_unanswerable_components",
+            split_counts.get("test_unanswerable_components", 57),
+        )
+    )
+    n_cal_clusters = int(
+        split_counts.get(
+            "cal_unanswerable_components",
+            split_counts.get("train_unanswerable_components", 115),
+        )
+    )
+    max_fa_5 = int(0.05 * n_unans)
+    max_fa_10 = int(0.10 * n_unans)
 
     series: list[dict[str, Any]] = [
         {
@@ -108,6 +127,8 @@ def build_risk_coverage_svg(
                 bge_res["per_query"], threshold=float(bge_res["frozen_tau"])
             ),
             "conf_pt": None,
+            "conf_k": 0,
+            "conf_n": n_cal_clusters,
         },
         {
             "key": "dense",
@@ -122,6 +143,8 @@ def build_risk_coverage_svg(
                 dense_res["per_query"], threshold=float(dense_res["frozen_tau"])
             ),
             "conf_pt": None,
+            "conf_k": 0,
+            "conf_n": n_cal_clusters,
         },
     ]
 
@@ -129,28 +152,32 @@ def build_risk_coverage_svg(
     if exp_ext is not None:
         conf_block = exp_ext.get("conformal_ltt", {})
         if "cross_encoder_bge_base" in conf_block:
-            tau_c = float(
-                conf_block["cross_encoder_bge_base"]["single_gate_m1"]["calibration"]["threshold"]
+            cal_bge = conf_block["cross_encoder_bge_base"]["single_gate_m1"]["calibration"]
+            series[0]["conf_pt"] = _operating_point(
+                bge_res["per_query"], threshold=float(cal_bge["threshold"])
             )
-            series[0]["conf_pt"] = _operating_point(bge_res["per_query"], threshold=tau_c)
+            series[0]["conf_k"] = int(cal_bge["false_answers"])
+            series[0]["conf_n"] = int(cal_bge["n_calibration"])
         if "dense_cosine" in conf_block:
-            tau_c = float(
-                conf_block["dense_cosine"]["single_gate_m1"]["calibration"]["threshold"]
+            cal_den = conf_block["dense_cosine"]["single_gate_m1"]["calibration"]
+            series[1]["conf_pt"] = _operating_point(
+                dense_res["per_query"], threshold=float(cal_den["threshold"])
             )
-            series[1]["conf_pt"] = _operating_point(dense_res["per_query"], threshold=tau_c)
+            series[1]["conf_k"] = int(cal_den["false_answers"])
+            series[1]["conf_n"] = int(cal_den["n_calibration"])
 
         ms_block = exp_ext.get("multisignal_logistic", {})
         if "multisignal_fast" in ms_block:
             ms_fast = ms_block["multisignal_fast"]
             ms_emp = ms_fast["empirical_oof"]
-            ms_conf_tau = float(ms_fast["conformal_oof"]["calibration"]["threshold"])
+            ms_conf_cal = ms_fast["conformal_oof"]["calibration"]
             ms_auroc = float(ms_emp["test_summary"]["descriptive_auroc"])
             ms_per_query = ms_emp["per_query"]
             series.append(
                 {
                     "key": "ms_fast",
                     "label": (
-                        f"multi-signal rapide (7 signaux, ~8 ms, AUROC {ms_auroc:.3f})"
+                        f"multi-signal fast (7 signals, ~8 ms, AUROC {ms_auroc:.3f})"
                     ),
                     "color": "#7c3aed",
                     "dash": "7,4",
@@ -159,7 +186,11 @@ def build_risk_coverage_svg(
                     "emp_pt": _operating_point(
                         ms_emp["per_query"], threshold=float(ms_emp["frozen_tau"])
                     ),
-                    "conf_pt": _operating_point(ms_emp["per_query"], threshold=ms_conf_tau),
+                    "conf_pt": _operating_point(
+                        ms_emp["per_query"], threshold=float(ms_conf_cal["threshold"])
+                    ),
+                    "conf_k": int(ms_conf_cal["false_answers"]),
+                    "conf_n": int(ms_conf_cal["n_calibration"]),
                 }
             )
 
@@ -180,7 +211,7 @@ def build_risk_coverage_svg(
         "<style>",
         "  text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', "
         "Helvetica, Arial, sans-serif; }",
-        "  .title { font-size: 20px; font-weight: 700; fill: #0f172a; }",
+        "  .title { font-size: 19.5px; font-weight: 700; fill: #0f172a; }",
         "  .subtitle { font-size: 12.5px; fill: #475569; }",
         "  .axis-label { font-size: 12.5px; font-weight: 600; fill: #334155; }",
         "  .tick { font-size: 11.5px; fill: #64748b; }",
@@ -203,11 +234,12 @@ def build_risk_coverage_svg(
         f'<rect x="0" y="0" width="{width}" height="{height}" rx="12" fill="#ffffff" '
         f'stroke="#e2e8f0" stroke-width="1.5"/>',
         '<text x="42" y="40" class="title">'
-        "Épochè — Abstention hors LLM sur BEIR SciFact (test : 211 avec réponse, 89 sans réponse)"
+        f"Épochè — Non-LLM Abstention on BEIR SciFact "
+        f"(disjoint eval: {n_ans} ans., {n_unans} unans. / {n_eval_clusters} clusters)"
         "</text>",
         '<text x="42" y="63" class="subtitle">'
-        "Zoom sur la zone bas risque (FAR 0-16 %) · 1 marche verticale = 1 question sur 89 "
-        "(≈ 1,1 pt) · marqueurs = seuils gelés sur train"
+        f"Low-risk regime (FAR 0-16%) · seed=42 disjoint split "
+        f"({n_cal_clusters} cal / {n_eval_clusters} eval clusters, zero overlap)"
         "</text>",
         # Plot background
         f'<rect x="{x0}" y="{y0}" width="{pw}" height="{ph}" '
@@ -238,17 +270,17 @@ def build_risk_coverage_svg(
         fill_attr = ' fill="#dc2626"' if pct == 5 else ""
         parts.append(
             f'<text x="{x0 - 12}" y="{y + 4:.1f}" text-anchor="end" '
-            f'class="{cls}"{fill_attr}>{pct} %</text>'
+            f'class="{cls}"{fill_attr}>{pct}%</text>'
         )
 
     # Target band label on right edge
     parts.append(
         f'<text x="{x0 + pw - 12}" y="{y_5 - 7:.1f}" text-anchor="end" '
-        'class="annot" fill="#dc2626">Cible FAR ≤ 5 % (≤ 4/89)</text>'
+        f'class="annot" fill="#dc2626">Target FAR ≤ 5% (≤ {max_fa_5}/{n_unans})</text>'
     )
     parts.append(
         f'<text x="{x0 + 12}" y="{my(0.10) - 7:.1f}" text-anchor="start" '
-        'class="note">FAR = 10 % (≤ 8/89)</text>'
+        f'class="note">FAR = 10% (≤ {max_fa_10}/{n_unans})</text>'
     )
 
     # Vertical grid lines & X ticks
@@ -260,18 +292,19 @@ def build_risk_coverage_svg(
         )
         parts.append(
             f'<text x="{x:.1f}" y="{y0 + ph + 20}" text-anchor="middle" '
-            f'class="tick">{pct} %</text>'
+            f'class="tick">{pct}%</text>'
         )
 
     # Axis labels
     parts.append(
         f'<text x="{x0 + pw / 2:.1f}" y="{y0 + ph + 46}" text-anchor="middle" '
-        'class="axis-label">Couverture sur questions avec réponse (part des 211 répondues)</text>'
+        f'class="axis-label">Answerable coverage (share of {n_ans} answerable queries answered)'
+        "</text>"
     )
     parts.append(
         f'<text x="30" y="{y0 + ph / 2:.1f}" text-anchor="middle" '
         f'transform="rotate(-90 30 {y0 + ph / 2:.1f})" class="axis-label">'
-        "Réponses à tort sur sans-réponse — FAR (/89)"
+        f"False Answer Rate on disjoint unanswerables — FAR (/{n_unans})"
         "</text>"
     )
 
@@ -290,17 +323,18 @@ def build_risk_coverage_svg(
         )
     parts.append("</g>")
 
-    # Highlight the +19 pts descriptive coverage gap at FAR <= 10% (8/89) between dense & ms_fast
+    # Highlight descriptive coverage gap at FAR <= 10% between dense & ms_fast
     if ms_per_query is not None:
-        cov_dense_10 = _max_coverage_at_far_budget(dense_res["per_query"], max_false_answers=8)
-        cov_ms_10 = _max_coverage_at_far_budget(ms_per_query, max_false_answers=8)
-        y_gap = my(8.0 / 89.0)
+        cov_dense_10 = _max_coverage_at_far_budget(
+            dense_res["per_query"], max_false_answers=max_fa_10
+        )
+        cov_ms_10 = _max_coverage_at_far_budget(ms_per_query, max_false_answers=max_fa_10)
+        y_gap = my(max_fa_10 / float(n_unans))
         x_d = mx(cov_dense_10)
         x_m = mx(cov_ms_10)
         x_mid = 0.5 * (x_d + x_m)
         delta_pts = round((cov_ms_10 - cov_dense_10) * 100.0)
 
-        # Anchor dots and horizontal callout arrow directly along the 8/89 level (zero overlap)
         parts.append(
             f'<circle cx="{x_d:.1f}" cy="{y_gap:.1f}" r="4" fill="#059669" '
             'stroke="#ffffff" stroke-width="1.5"/>'
@@ -314,35 +348,36 @@ def build_risk_coverage_svg(
             'stroke="#7c3aed" stroke-width="2" '
             'marker-start="url(#arrow-start)" marker-end="url(#arrow-end)"/>'
         )
-        badge_w, badge_h = 276, 38
-        badge_y = y_gap + 10.0
+        badge_w, badge_h = 264, 38
+        badge_y = y_gap + 14.0
+        badge_cx = x_mid + 48.0
         parts.append(
-            f'<rect x="{x_mid - badge_w / 2:.1f}" y="{badge_y:.1f}" '
+            f'<rect x="{badge_cx - badge_w / 2:.1f}" y="{badge_y:.1f}" '
             f'width="{badge_w}" height="{badge_h}" rx="6" '
             'fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.2"/>'
         )
         parts.append(
-            f'<text x="{x_mid:.1f}" y="{badge_y + 16.5:.1f}" text-anchor="middle" '
+            f'<text x="{badge_cx:.1f}" y="{badge_y + 16.5:.1f}" text-anchor="middle" '
             f'class="annot" fill="#6d28d9">'
-            f"+{delta_pts} pts à FAR ≤ 10 % ({cov_dense_10:.0%} → {cov_ms_10:.0%}, ~8 ms)"
+            f"+{delta_pts} pts at FAR ≤ 10% ({cov_dense_10:.0%} → {cov_ms_10:.0%}, ~8 ms)"
             "</text>"
         )
         parts.append(
-            f'<text x="{x_mid:.1f}" y="{badge_y + 31.5:.1f}" text-anchor="middle" '
+            f'<text x="{badge_cx:.1f}" y="{badge_y + 31.5:.1f}" text-anchor="middle" '
             'class="note" fill="#6d28d9">'
-            "(lecture descriptive a posteriori sur test)"
+            "(descriptive curve on disjoint eval)"
             "</text>"
         )
 
-    # Operating-point markers (draw diamonds first, then circles so overlapping points stay visible)
+    # Operating-point markers (diamonds for cluster-conformal m=1, circles for empirical)
     for s in series:
         if s["conf_pt"] is not None:
             cp = s["conf_pt"]
             cx = mx(cp["answerable_coverage"])
             cy = my(cp["false_answer_rate"])
             parts.append(
-                f'<polygon points="{cx:.1f},{cy - 9.0:.1f} {cx + 9.0:.1f},{cy:.1f} '
-                f'{cx:.1f},{cy + 9.0:.1f} {cx - 9.0:.1f},{cy:.1f}" '
+                f'<polygon points="{cx:.1f},{cy - 8.5:.1f} {cx + 8.5:.1f},{cy:.1f} '
+                f'{cx:.1f},{cy + 8.5:.1f} {cx - 8.5:.1f},{cy:.1f}" '
                 f'fill="#ffffff" stroke="{s["color"]}" stroke-width="2.4"/>'
             )
 
@@ -350,77 +385,97 @@ def build_risk_coverage_svg(
         emp = s["emp_pt"]
         ex = mx(emp["answerable_coverage"])
         ey = my(emp["false_answer_rate"])
-        r = 5.4 if s["key"] == "dense" else 6.5
         parts.append(
-            f'<circle cx="{ex:.1f}" cy="{ey:.1f}" r="{r}" fill="{s["color"]}" '
+            f'<circle cx="{ex:.1f}" cy="{ey:.1f}" r="6" fill="{s["color"]}" '
             'stroke="#ffffff" stroke-width="1.8"/>'
         )
 
-    # Clean non-overlapping callout annotations for operating points
+    # Clean, non-overlapping callouts driven directly by operating-point metrics
     bge_emp = series[0]["emp_pt"]
     bx, by = mx(bge_emp["answerable_coverage"]), my(bge_emp["false_answer_rate"])
     parts.append(
         f'<text x="{bx - 12:.1f}" y="{by - 10:.1f}" text-anchor="end" '
-        'class="annot" fill="#2563eb">bge emp. : 9,0 % (8/89) · cov. 29 %</text>'
+        'class="annot" fill="#2563eb">'
+        f"bge emp.: {bge_emp['false_answer_rate']:.1%} "
+        f"({int(bge_emp['false_answers'])}/{n_unans}) · cov. {bge_emp['answerable_coverage']:.0%}"
+        "</text>"
     )
 
     dense_emp = series[1]["emp_pt"]
     dx, dy = mx(dense_emp["answerable_coverage"]), my(dense_emp["false_answer_rate"])
+    tx_de = mx(0.39)
+    ty_de = my(0.025)
     parts.append(
-        f'<line x1="{dx + 9:.1f}" y1="{dy + 2:.1f}" x2="{dx + 46:.1f}" y2="{dy + 16:.1f}" '
-        'stroke="#64748b" stroke-width="1"/>'
+        f'<line x1="{dx + 8:.1f}" y1="{dy + 1:.1f}" x2="{tx_de - 6:.1f}" y2="{ty_de - 3:.1f}" '
+        'stroke="#059669" stroke-width="1"/>'
     )
     parts.append(
-        f'<text x="{dx + 50:.1f}" y="{dy + 20:.1f}" class="annot" fill="#0f766e">'
-        "bge conf. = dense emp. : 3,4 % (3/89) · cov. 24 %"
+        f'<text x="{tx_de:.1f}" y="{ty_de:.1f}" class="annot" fill="#047857">'
+        f"dense emp.: {dense_emp['false_answer_rate']:.1%} "
+        f"({int(dense_emp['false_answers'])}/{n_unans}) · cov. "
+        f"{dense_emp['answerable_coverage']:.0%}"
         "</text>"
     )
+
+    if len(series) >= 3:
+        ms_emp_pt = series[2]["emp_pt"]
+        px, py = mx(ms_emp_pt["answerable_coverage"]), my(ms_emp_pt["false_answer_rate"])
+        tx_ms = mx(0.39)
+        ty_ms = my(0.008)
+        parts.append(
+            f'<line x1="{px + 8:.1f}" y1="{py + 1:.1f}" x2="{tx_ms - 6:.1f}" y2="{ty_ms - 3:.1f}" '
+            'stroke="#7c3aed" stroke-width="1"/>'
+        )
+        parts.append(
+            f'<text x="{tx_ms:.1f}" y="{ty_ms:.1f}" class="annot" fill="#6d28d9">'
+            f"multi emp. OOF: {ms_emp_pt['false_answer_rate']:.1%} "
+            f"({int(ms_emp_pt['false_answers'])}/{n_unans}) · cov. "
+            f"{ms_emp_pt['answerable_coverage']:.0%}"
+            "</text>"
+        )
+
+    bge_conf_pt = series[0]["conf_pt"]
+    if bge_conf_pt is not None:
+        bcx = mx(bge_conf_pt["answerable_coverage"])
+        bcy = my(bge_conf_pt["false_answer_rate"])
+        ty = my(0.036)
+        parts.append(
+            f'<line x1="{bcx + 4:.1f}" y1="{bcy - 8:.1f}" '
+            f'x2="{bcx + 26:.1f}" y2="{ty + 4:.1f}" '
+            'stroke="#2563eb" stroke-width="1"/>'
+        )
+        parts.append(
+            f'<text x="{x0 + 42:.1f}" y="{ty:.1f}" text-anchor="start" '
+            'class="note" fill="#1d4ed8">'
+            f"bge conf. (k={series[0]['conf_k']}/{series[0]['conf_n']}): "
+            f"{bge_conf_pt['false_answer_rate']:.1%} · cov. "
+            f"{bge_conf_pt['answerable_coverage']:.0%}"
+            "</text>"
+        )
 
     dense_conf_pt = series[1]["conf_pt"]
     if dense_conf_pt is not None:
         dcx = mx(dense_conf_pt["answerable_coverage"])
         dcy = my(dense_conf_pt["false_answer_rate"])
+        ty = my(0.062)
         parts.append(
-            f'<line x1="{dcx + 6:.1f}" y1="{dcy + 8:.1f}" '
-            f'x2="{dcx + 28:.1f}" y2="{dcy + 34:.1f}" '
+            f'<line x1="{dcx + 2:.1f}" y1="{dcy - 9:.1f}" '
+            f'x2="{x0 + 22:.1f}" y2="{ty + 5:.1f}" '
             'stroke="#059669" stroke-width="1"/>'
         )
         parts.append(
-            f'<text x="{dcx + 32:.1f}" y="{dcy + 38:.1f}" class="note" fill="#047857">'
-            "dense conf. : 2,2 % (2/89) · cov. 20 %"
+            f'<text x="{x0 + 14:.1f}" y="{ty:.1f}" text-anchor="start" '
+            'class="annot" fill="#047857">'
+            f"dense conf. (k={series[1]['conf_k']}/{series[1]['conf_n']}): "
+            f"{dense_conf_pt['false_answer_rate']:.1%} · cov. "
+            f"{dense_conf_pt['answerable_coverage']:.0%}"
             "</text>"
         )
-
-    if len(series) >= 3:
-        ms_emp_pt = series[2]["emp_pt"]
-        px, py = mx(ms_emp_pt["answerable_coverage"]), my(ms_emp_pt["false_answer_rate"])
-        parts.append(
-            f'<line x1="{px - 6:.1f}" y1="{py - 6:.1f}" x2="{px - 32:.1f}" y2="{py - 32:.1f}" '
-            'stroke="#7c3aed" stroke-width="1"/>'
-        )
-        parts.append(
-            f'<text x="{px - 36:.1f}" y="{py - 36:.1f}" text-anchor="end" '
-            'class="annot" fill="#7c3aed">multi emp. OOF : 4,5 % (4/89) · cov. 23 %</text>'
-        )
-
-        ms_conf_pt = series[2]["conf_pt"]
-        if ms_conf_pt is not None:
-            mcx = mx(ms_conf_pt["answerable_coverage"])
-            mcy = my(ms_conf_pt["false_answer_rate"])
-            parts.append(
-                f'<line x1="{mcx - 7:.1f}" y1="{mcy - 7:.1f}" '
-                f'x2="{mcx - 28:.1f}" y2="{mcy - 26:.1f}" '
-                'stroke="#7c3aed" stroke-width="1"/>'
-            )
-            parts.append(
-                f'<text x="{mcx - 32:.1f}" y="{mcy - 29:.1f}" text-anchor="end" '
-                'class="note" fill="#6d28d9">multi conf. : 2,2 % (2/89)</text>'
-            )
 
     # --- Legend Footer ---
     leg_y1 = 516
     leg_y2 = 548
-    x_positions = (42, 372, 660)
+    x_positions = (42, 372, 668)
     for idx, s in enumerate(series):
         xc = x_positions[idx] if idx < len(x_positions) else 42 + idx * 330
         dash_attr = f' stroke-dasharray="{s["dash"]}"' if s["dash"] else ""
@@ -438,7 +493,7 @@ def build_risk_coverage_svg(
     )
     parts.append(
         f'<text x="64" y="{leg_y2}" class="subtitle">'
-        "Seuil empirique gelé sur train (FAR train ≤ 5 %)"
+        "Empirical threshold frozen on cal (FAR ≤ 5%)"
         "</text>"
     )
     if exp_ext is not None:
@@ -450,8 +505,8 @@ def build_risk_coverage_svg(
         )
         parts.append(
             f'<text x="{mx_leg + 15}" y="{leg_y2}" class="subtitle">'
-            "Seuil conformal Clopper-Pearson / LTT (\u03b1 = 5 %, \u03b4 = 5 %, "
-            "approché OOF pour multi-signal)"
+            f"Cluster-conformal LTT (Clopper-Pearson, k={series[1]['conf_k']}/{n_cal_clusters} "
+            "clusters, \u03b1=5%, \u03b4=5%)"
             "</text>"
         )
 

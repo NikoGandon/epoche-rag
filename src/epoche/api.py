@@ -286,7 +286,7 @@ def create_app(
                 active_engine["engine"].close()
 
     app = FastAPI(
-        title="Épochè RAG API",
+        title="Épochè — Calibrated Abstention Gate API",
         description="Hybrid retrieval with calibrated non-LLM abstention.",
         version="0.1.0",
         lifespan=lifespan,

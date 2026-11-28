@@ -60,6 +60,23 @@ class UnanswerableSplit(StrictModel):
     test_unanswerable_qids: tuple[str, ...]
 
 
+class UnanswerableCalEvalPartition(StrictModel):
+    """Component-disjoint partition of removed unanswerable components into cal / eval.
+
+    Every removed component (including all its train AND test queries together) is assigned
+    strictly to calibration or evaluation, guaranteeing ``cal_components ∩ eval_components = ∅``
+    and exchangeability across components.
+    """
+
+    seed: int
+    cal_fraction: float
+    total_unanswerable_components: int
+    cal_component_ids: tuple[str, ...]
+    eval_component_ids: tuple[str, ...]
+    cal_unanswerable_qids: tuple[str, ...]
+    eval_unanswerable_qids: tuple[str, ...]
+
+
 def find_connected_components(
     train_qrels: Mapping[str, Mapping[str, int]],
     test_qrels: Mapping[str, Mapping[str, int]],
@@ -116,6 +133,125 @@ def find_connected_components(
 
     components.sort(key=lambda c: c.sort_key)
     return components
+
+
+def map_queries_to_components(
+    train_qrels: Mapping[str, Mapping[str, int]],
+    test_qrels: Mapping[str, Mapping[str, int]],
+) -> tuple[dict[str, str], dict[str, str]]:
+    """Map every train and test query ID to its deterministic connected component ID."""
+    components = find_connected_components(train_qrels, test_qrels)
+    train_map: dict[str, str] = {}
+    test_map: dict[str, str] = {}
+    for idx, comp in enumerate(components):
+        comp_id = f"comp_{idx:04d}"
+        for qid in comp.train_qids:
+            train_map[qid] = comp_id
+        for qid in comp.test_qids:
+            test_map[qid] = comp_id
+    return train_map, test_map
+
+
+def partition_unanswerable_components(
+    train_qrels: Mapping[str, Mapping[str, int]],
+    test_qrels: Mapping[str, Mapping[str, int]],
+    split: UnanswerableSplit,
+    *,
+    cal_fraction: float = 2.0 / 3.0,
+    seed: int = 42,
+) -> UnanswerableCalEvalPartition:
+    """Randomly partition removed unanswerable components into disjoint cal (~2/3) / eval (~1/3).
+
+    Each removed connected component (with ALL its train and test queries combined) goes
+    strictly to calibration OR evaluation so that ``cal_components ∩ eval_components = ∅``.
+    """
+    if not (0.0 < cal_fraction < 1.0):
+        raise ValueError(f"cal_fraction must be in (0, 1), got {cal_fraction}")
+
+    all_unans = set(split.train_unanswerable_qids) | set(split.test_unanswerable_qids)
+    components = find_connected_components(train_qrels, test_qrels)
+
+    removed_indexed: list[tuple[str, ConnectedComponent]] = []
+    for idx, comp in enumerate(components):
+        comp_qids = set(comp.train_qids) | set(comp.test_qids)
+        if comp_qids and comp_qids.issubset(all_unans):
+            removed_indexed.append((f"comp_{idx:04d}", comp))
+        elif comp_qids & all_unans:
+            raise AssertionError(
+                f"Component comp_{idx:04d} mixes answerable and unanswerable queries"
+            )
+
+    if not removed_indexed:
+        raise ValueError("No unanswerable components found in split")
+
+    rng = random.Random(seed)
+    n_cal = max(1, min(len(removed_indexed) - 1, round(cal_fraction * len(removed_indexed))))
+    cal_indices = set(rng.sample(range(len(removed_indexed)), k=n_cal))
+
+    cal_comp_ids: list[str] = []
+    eval_comp_ids: list[str] = []
+    cal_qids: list[str] = []
+    eval_qids: list[str] = []
+
+    for pos, (comp_id, comp) in enumerate(removed_indexed):
+        qids = (*comp.train_qids, *comp.test_qids)
+        if pos in cal_indices:
+            cal_comp_ids.append(comp_id)
+            cal_qids.extend(qids)
+        else:
+            eval_comp_ids.append(comp_id)
+            eval_qids.extend(qids)
+
+    partition = UnanswerableCalEvalPartition(
+        seed=seed,
+        cal_fraction=cal_fraction,
+        total_unanswerable_components=len(removed_indexed),
+        cal_component_ids=tuple(sorted(cal_comp_ids)),
+        eval_component_ids=tuple(sorted(eval_comp_ids)),
+        cal_unanswerable_qids=tuple(sorted(cal_qids)),
+        eval_unanswerable_qids=tuple(sorted(eval_qids)),
+    )
+    verify_disjoint_cal_eval(partition, split, train_qrels, test_qrels)
+    return partition
+
+
+def verify_disjoint_cal_eval(
+    partition: UnanswerableCalEvalPartition,
+    split: UnanswerableSplit,
+    train_qrels: Mapping[str, Mapping[str, int]],
+    test_qrels: Mapping[str, Mapping[str, int]],
+) -> None:
+    """Assert strict zero component overlap between calibration and evaluation unanswerables."""
+    cal_comps = set(partition.cal_component_ids)
+    eval_comps = set(partition.eval_component_ids)
+    if cal_comps & eval_comps:
+        shared = sorted(cal_comps & eval_comps)[:5]
+        raise AssertionError(f"Leakage: calibration and evaluation share components: {shared}")
+
+    cal_qids = set(partition.cal_unanswerable_qids)
+    eval_qids = set(partition.eval_unanswerable_qids)
+    if cal_qids & eval_qids:
+        raise AssertionError("Leakage: calibration and evaluation share query IDs")
+
+    expected_unans = set(split.train_unanswerable_qids) | set(split.test_unanswerable_qids)
+    if (cal_qids | eval_qids) != expected_unans:
+        raise AssertionError("Partition does not cover all unanswerable queries")
+
+    train_map, test_map = map_queries_to_components(train_qrels, test_qrels)
+    all_map = {**train_map, **test_map}
+
+    actual_cal_comps = {all_map[q] for q in cal_qids}
+    actual_eval_comps = {all_map[q] for q in eval_qids}
+    if actual_cal_comps != cal_comps or actual_eval_comps != eval_comps:
+        raise AssertionError("Query-to-component mapping inconsistent with partition")
+    if actual_cal_comps & actual_eval_comps:
+        raise AssertionError("Leakage: calibration and evaluation queries share a component")
+
+    ans_comps = {
+        all_map[q] for q in (*split.train_answerable_qids, *split.test_answerable_qids)
+    }
+    if (cal_comps | eval_comps) & ans_comps:
+        raise AssertionError("Leakage: unanswerable partition overlaps with answerable components")
 
 
 def build_unanswerable_split(

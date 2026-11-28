@@ -161,3 +161,44 @@ def bootstrap_ci[T](
         confidence=confidence,
         n_resamples=n_resamples,
     )
+
+
+def cluster_bootstrap_ci[T](
+    clusters: Sequence[Sequence[T]],
+    metric_fn: Callable[[Sequence[T]], float],
+    *,
+    n_resamples: int = 10_000,
+    confidence: float = 0.95,
+    seed: int = 42,
+) -> ConfidenceInterval:
+    """Compute a cluster percentile bootstrap CI by resampling whole clusters with replacement."""
+    non_empty = [tuple(c) for c in clusters if c]
+    if not non_empty:
+        raise ValueError("clusters must contain at least one non-empty cluster")
+    if n_resamples < 1:
+        raise ValueError(f"n_resamples must be >= 1, got {n_resamples}")
+    if not (0.0 < confidence < 1.0):
+        raise ValueError(f"confidence must be in (0, 1), got {confidence}")
+
+    flat_all = [item for cluster in non_empty for item in cluster]
+    estimate = metric_fn(flat_all)
+    rng = random.Random(seed)
+    n_clusters = len(non_empty)
+
+    samples: list[float] = []
+    for _ in range(n_resamples):
+        drawn = rng.choices(non_empty, k=n_clusters)
+        flat_sample = [item for cluster in drawn for item in cluster]
+        samples.append(metric_fn(flat_sample))
+    samples.sort()
+
+    alpha = 1.0 - confidence
+    lo_idx = int((alpha / 2.0) * (n_resamples - 1))
+    hi_idx = int((1.0 - alpha / 2.0) * (n_resamples - 1))
+    return ConfidenceInterval(
+        estimate=estimate,
+        lower=samples[lo_idx],
+        upper=samples[hi_idx],
+        confidence=confidence,
+        n_resamples=n_resamples,
+    )

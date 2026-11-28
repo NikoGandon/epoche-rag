@@ -331,7 +331,8 @@ def test_fast_profile_uses_dense_gate_without_reranker() -> None:
 def test_rerank_profile_requires_reranker() -> None:
     defaults = Settings()
     assert defaults.query_profile == QueryProfile.FAST
-    assert defaults.fast_abstention_threshold == pytest.approx(0.8428447842597961)
+    assert defaults.fast_abstention_threshold == pytest.approx(0.8621343024728965)
+    assert defaults.abstention_threshold == pytest.approx(0.9945446252822876)
     settings = Settings(query_profile=QueryProfile.RERANK)
     with pytest.raises(ValueError, match="reranker"):
         SearchEngine(

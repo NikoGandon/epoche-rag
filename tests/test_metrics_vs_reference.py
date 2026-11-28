@@ -15,6 +15,7 @@ from evals.metrics import (
     AbstentionOutcome,
     abstention_metrics,
     bootstrap_ci,
+    cluster_bootstrap_ci,
     mrr_at_k,
     ndcg_at_k,
     recall_at_k,
@@ -198,3 +199,28 @@ def test_bootstrap_ci_properties_and_determinism() -> None:
     assert const_ci.lower == pytest.approx(0.5)
     assert const_ci.estimate == pytest.approx(0.5)
     assert const_ci.upper == pytest.approx(0.5)
+
+
+def test_cluster_bootstrap_matches_singletons_and_widens_on_correlated_clusters() -> None:
+    def mean_fn(xs: Sequence[float]) -> float:
+        return sum(xs) / len(xs)
+
+    values = [0.0, 0.0, 1.0, 1.0, 1.0, 0.0, 1.0, 1.0]
+    singleton_clusters = [[v] for v in values]
+
+    ci_flat = bootstrap_ci(values, mean_fn, n_resamples=2_000, confidence=0.95, seed=42)
+    ci_clust = cluster_bootstrap_ci(
+        singleton_clusters, mean_fn, n_resamples=2_000, confidence=0.95, seed=42
+    )
+    assert ci_clust == ci_flat
+
+    # Correlated clusters of identical pairs (4 clusters of size 2 vs 8 independent draws):
+    # cluster bootstrap must yield a wider CI than naive query-level bootstrap.
+    paired_values = [0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0] * 3
+    paired_clusters = [[0.0, 0.0], [0.0, 0.0], [1.0, 1.0], [1.0, 1.0]] * 3
+    ci_naive = bootstrap_ci(paired_values, mean_fn, n_resamples=4_000, confidence=0.95, seed=42)
+    ci_grouped = cluster_bootstrap_ci(
+        paired_clusters, mean_fn, n_resamples=4_000, confidence=0.95, seed=42
+    )
+    assert ci_grouped.estimate == pytest.approx(ci_naive.estimate)
+    assert (ci_grouped.upper - ci_grouped.lower) > (ci_naive.upper - ci_naive.lower)

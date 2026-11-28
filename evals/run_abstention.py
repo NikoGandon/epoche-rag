@@ -18,7 +18,8 @@ from __future__ import annotations
 
 import argparse
 import json
-from collections.abc import Callable, Sequence
+from collections import defaultdict
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -35,9 +36,22 @@ from evals.metrics import (
     AbstentionOutcome,
     abstention_metrics,
     bootstrap_ci,
+    cluster_bootstrap_ci,
 )
 from evals.run_retrieval import detect_hardware
-from evals.split_unanswerable import UnanswerableSplit, verify_zero_leakage
+from evals.score_cache import (
+    ScoreCacheKey,
+    cache_path_for,
+    compute_corpus_hash,
+    score_with_cache,
+)
+from evals.split_unanswerable import (
+    UnanswerableSplit,
+    map_queries_to_components,
+    partition_unanswerable_components,
+    verify_disjoint_cal_eval,
+    verify_zero_leakage,
+)
 
 CANDIDATE_RERANKERS: tuple[tuple[str, str], ...] = (
     ("cross_encoder_minilm", "cross-encoder/ms-marco-MiniLM-L-6-v2"),
@@ -215,14 +229,43 @@ def _global_answer_precision(outcomes: Sequence[AbstentionOutcome]) -> float:
     return supported / len(answered)
 
 
+def _group_by_component[T](
+    items: Sequence[T],
+    qid_fn: Callable[[T], str],
+    qid_to_comp: Mapping[str, str],
+) -> list[list[T]]:
+    """Group items deterministically by connected component ID."""
+    grouped: dict[str, list[T]] = defaultdict(list)
+    for item in items:
+        grouped[qid_to_comp[qid_fn(item)]].append(item)
+    return [grouped[comp_id] for comp_id in sorted(grouped)]
+
+
+def _cluster_false_answer_rate(
+    outcomes: Sequence[AbstentionOutcome],
+    qid_to_comp: Mapping[str, str],
+) -> tuple[float, int, int]:
+    """Return ``(cluster_far, failing_unans_clusters, total_unans_clusters)``."""
+    unans_clusters: dict[str, bool] = {}
+    for outcome in outcomes:
+        if outcome.is_answerable:
+            continue
+        cid = qid_to_comp[outcome.query_id]
+        unans_clusters[cid] = unans_clusters.get(cid, False) or outcome.answered
+    total = len(unans_clusters)
+    failing = sum(1 for failed in unans_clusters.values() if failed)
+    return (failing / total if total else 0.0), failing, total
+
+
 def _summarize_with_bootstrap(
     outcomes: Sequence[AbstentionOutcome],
     records: Sequence[dict[str, Any]],
     *,
+    qid_to_comp: Mapping[str, str] | None = None,
     n_resamples: int = 10_000,
     seed: int = 42,
 ) -> dict[str, Any]:
-    """Compute point estimates, 95% bootstrap CIs, AUROC, risk-coverage, and 3-way counts."""
+    """Compute point estimates, 95% cluster-bootstrap CIs, AUROC, risk-coverage, and counts."""
     metric_fns: dict[str, Callable[[Sequence[AbstentionOutcome]], float]] = {
         "false_answer_rate": lambda xs: abstention_metrics(xs).false_answer_rate,
         "coverage": lambda xs: abstention_metrics(xs).coverage,
@@ -230,9 +273,19 @@ def _summarize_with_bootstrap(
         "global_answer_precision": _global_answer_precision,
         "abstention_f1": lambda xs: abstention_metrics(xs).abstention_f1,
     }
+    clusters = (
+        _group_by_component(outcomes, lambda o: o.query_id, qid_to_comp)
+        if qid_to_comp is not None
+        else None
+    )
     metrics_ci: dict[str, dict[str, float]] = {}
     for name, fn in metric_fns.items():
-        ci = bootstrap_ci(outcomes, fn, n_resamples=n_resamples, confidence=0.95, seed=seed)
+        if clusters is not None:
+            ci = cluster_bootstrap_ci(
+                clusters, fn, n_resamples=n_resamples, confidence=0.95, seed=seed
+            )
+        else:
+            ci = bootstrap_ci(outcomes, fn, n_resamples=n_resamples, confidence=0.95, seed=seed)
         metrics_ci[name] = {
             "estimate": round(ci.estimate, 4),
             "ci95_lower": round(ci.lower, 4),
@@ -247,7 +300,8 @@ def _summarize_with_bootstrap(
     abstained_unans = sum(1 for o in outcomes if not o.is_answerable and not o.answered)
     abstained_ans = sum(1 for o in outcomes if o.is_answerable and not o.answered)
 
-    return {
+    summary: dict[str, Any] = {
+        "bootstrap_unit": "component_cluster" if clusters is not None else "query",
         "metrics_ci95": metrics_ci,
         "descriptive_auroc": round(_compute_auroc(records), 4),
         "risk_coverage_curve": _compute_risk_coverage_curve(records),
@@ -261,17 +315,45 @@ def _summarize_with_bootstrap(
             "abstained_missed_answerable": abstained_ans,
         },
     }
+    if qid_to_comp is not None and clusters is not None:
+        cluster_far, failing_c, total_c = _cluster_false_answer_rate(outcomes, qid_to_comp)
+        unans_cluster_flags = [
+            1.0 if any(o.answered for o in cluster) else 0.0
+            for cluster in clusters
+            if any(not o.is_answerable for o in cluster)
+        ]
+        cluster_far_ci = bootstrap_ci(
+            unans_cluster_flags,
+            lambda xs: sum(xs) / len(xs),
+            n_resamples=n_resamples,
+            confidence=0.95,
+            seed=seed,
+        )
+        summary["cluster_false_answer_rate"] = {
+            "estimate": round(cluster_far, 4),
+            "ci95_lower": round(cluster_far_ci.lower, 4),
+            "ci95_upper": round(cluster_far_ci.upper, 4),
+            "failing_clusters": failing_c,
+            "total_unanswerable_clusters": total_c,
+        }
+    return summary
 
 
 def _paired_abstention_diff(
     baseline_outcomes: Sequence[AbstentionOutcome],
     candidate_outcomes: Sequence[AbstentionOutcome],
     *,
+    qid_to_comp: Mapping[str, str] | None = None,
     n_resamples: int = 10_000,
     seed: int = 42,
 ) -> dict[str, dict[str, Any]]:
-    """Paired bootstrap 95% CI for (candidate - baseline) across the same test queries."""
+    """Paired cluster-bootstrap 95% CI for (candidate - baseline) across test components."""
     paired = list(zip(baseline_outcomes, candidate_outcomes, strict=True))
+    paired_clusters = (
+        _group_by_component(paired, lambda pair: pair[0].query_id, qid_to_comp)
+        if qid_to_comp is not None
+        else None
+    )
     extractors: dict[str, Callable[[Sequence[AbstentionOutcome]], float]] = {
         "false_answer_rate": lambda xs: abstention_metrics(xs).false_answer_rate,
         "coverage": lambda xs: abstention_metrics(xs).coverage,
@@ -289,7 +371,12 @@ def _paired_abstention_diff(
             cand_s = [b for _, b in sample]
             return metric_fn(cand_s) - metric_fn(base_s)
 
-        ci = bootstrap_ci(paired, _diff_fn, n_resamples=n_resamples, confidence=0.95, seed=seed)
+        if paired_clusters is not None:
+            ci = cluster_bootstrap_ci(
+                paired_clusters, _diff_fn, n_resamples=n_resamples, confidence=0.95, seed=seed
+            )
+        else:
+            ci = bootstrap_ci(paired, _diff_fn, n_resamples=n_resamples, confidence=0.95, seed=seed)
         diffs[name] = {
             "delta": round(ci.estimate, 4),
             "ci95_lower": round(ci.lower, 4),
@@ -307,6 +394,7 @@ def run_experiment_b(
     database_url: str,
     device: str | None = None,
     output_path: Path | None = None,
+    cache_dir: Path = Path("artifacts/score_cache"),
 ) -> dict[str, Any]:
     """Execute Experiment B: calibrate & select gate on train, evaluate ONCE on test."""
     settings = Settings()
@@ -319,11 +407,23 @@ def run_experiment_b(
         (split_dir / "split.json").read_text(encoding="utf-8")
     )
     verify_zero_leakage(split, train_qrels, test_qrels)
+    partition = partition_unanswerable_components(
+        train_qrels, test_qrels, split, cal_fraction=2.0 / 3.0, seed=42
+    )
+    verify_disjoint_cal_eval(partition, split, train_qrels, test_qrels)
 
-    train_qids = list(train_qrels.keys())
-    test_qids = list(test_qrels.keys())
-    train_unans_set = set(split.train_unanswerable_qids)
-    test_unans_set = set(split.test_unanswerable_qids)
+    all_qrels: dict[str, dict[str, int]] = {**train_qrels, **test_qrels}
+    train_qid_to_comp, test_qid_to_comp = map_queries_to_components(train_qrels, test_qrels)
+    all_qid_to_comp = {**train_qid_to_comp, **test_qid_to_comp}
+
+    cal_unans_qids = list(partition.cal_unanswerable_qids)
+    eval_unans_qids = list(partition.eval_unanswerable_qids)
+    cal_unans_set = set(cal_unans_qids)
+    eval_unans_set = set(eval_unans_qids)
+
+    # Disjoint component-level cal/eval pools (211 test answerable unchanged for coverage)
+    cal_qids = [*split.train_answerable_qids, *cal_unans_qids]
+    eval_qids = [*split.test_answerable_qids, *eval_unans_qids]
     removed_docs = set(split.removed_doc_ids)
 
     embedder = BgeEmbedder(
@@ -349,9 +449,9 @@ def run_experiment_b(
         bm25 = Bm25Retriever(docs)
         dense = DenseRetriever(conn, index_name, embedder)
 
-        # Stage 1: retrieve base candidates on TRAIN only for calibration & gate selection
-        train_dense, train_rrf20 = _retrieve_base_candidates(
-            train_qids,
+        # Stage 1: retrieve base candidates on calibration pool for threshold & gate selection
+        cal_dense, cal_rrf20 = _retrieve_base_candidates(
+            cal_qids,
             queries,
             dense,
             bm25,
@@ -360,9 +460,9 @@ def run_experiment_b(
             rerank_candidates=settings.rerank_candidates,
         )
 
-        # Retrieve base candidates on TEST (kept strictly untouched until winner is frozen)
-        test_dense, test_rrf20 = _retrieve_base_candidates(
-            test_qids,
+        # Retrieve base candidates on disjoint eval pool (kept untouched until winner is frozen)
+        eval_dense, eval_rrf20 = _retrieve_base_candidates(
+            eval_qids,
             queries,
             dense,
             bm25,
@@ -371,62 +471,76 @@ def run_experiment_b(
             rerank_candidates=settings.rerank_candidates,
         )
 
-    # --- TRAIN CALIBRATION & SELECTION (3 candidate gates) ---
+    corpus_hash = compute_corpus_hash(docs)
+
+    # --- CALIBRATION & SELECTION (3 gates, cal components strictly disjoint from eval) ---
     train_candidates: dict[str, dict[str, Any]] = {}
-    loaded_rerankers: dict[str, CrossEncoderReranker] = {}
+    reranker_models: dict[str, str] = {}
 
     # Candidate 1: Dense cosine reference gate (citable passages = RRF top-5)
-    dense_train_unans_scores = [
-        max((d.score for d in train_dense[qid]), default=float("-inf"))
-        for qid in split.train_unanswerable_qids
+    dense_cal_unans_scores = [
+        max((d.score for d in cal_dense[qid]), default=float("-inf")) for qid in cal_unans_qids
     ]
     dense_tau = calibrate_threshold(
-        dense_train_unans_scores,
+        dense_cal_unans_scores,
         max_false_answer_rate=settings.max_false_answer_rate,
     )
-    dense_train_outcomes, _ = _evaluate_gate(
-        train_qids,
-        train_unans_set,
-        train_qrels,
-        train_dense,
-        train_rrf20,
+    dense_cal_outcomes, _ = _evaluate_gate(
+        cal_qids,
+        cal_unans_set,
+        all_qrels,
+        cal_dense,
+        cal_rrf20,
         threshold=dense_tau,
         answer_top_k=settings.answer_top_k,
     )
-    dense_train_summary = abstention_metrics(dense_train_outcomes)
+    dense_cal_summary = abstention_metrics(dense_cal_outcomes)
     train_candidates["dense_cosine"] = {
         "gate_key": "dense_cosine",
         "label": "Dense cosine baseline (bge-small-en-v1.5)",
         "model": settings.embedding_model,
         "tau": dense_tau,
-        "train_metrics": dense_train_summary.model_dump(),
+        "train_metrics": dense_cal_summary.model_dump(),
     }
 
-    # Candidates 2 & 3: Cross-encoder gates on RRF top-20
+    # Candidates 2 & 3: Cross-encoder gates on RRF top-20 (disk-cached per model + corpus hash)
     for gate_key, model_name in CANDIDATE_RERANKERS:
-        reranker = CrossEncoderReranker(model_name=model_name, device=device, batch_size=64)
-        loaded_rerankers[gate_key] = reranker
-
-        train_reranked = _score_with_cross_encoder_batched(
-            reranker,
-            train_qids,
-            queries,
-            train_rrf20,
+        reranker_models[gate_key] = model_name
+        cache_key = ScoreCacheKey(
+            model_name=model_name,
+            corpus_hash=corpus_hash,
+            index_name=index_name,
+            top_k=settings.rerank_candidates,
+            embedding_model=settings.embedding_model,
+            retrieval_candidates=settings.retrieval_candidates,
+            rrf_k=settings.rrf_k,
+        )
+        cache_file = cache_path_for(cache_dir, cache_key)
+        cal_reranked = score_with_cache(
+            qids=cal_qids,
+            queries=queries,
+            candidates_by_qid=cal_rrf20,
+            cache_path=cache_file,
+            cache_key=cache_key,
+            scorer_factory=lambda m=model_name: CrossEncoderReranker(  # type: ignore[misc]
+                model_name=m, device=device, batch_size=64
+            ),
+            verbose_label=f"{gate_key}:cal",
         )
         unans_scores = [
-            max((d.score for d in train_reranked[qid]), default=float("-inf"))
-            for qid in split.train_unanswerable_qids
+            max((d.score for d in cal_reranked[qid]), default=float("-inf"))
+            for qid in cal_unans_qids
         ]
         tau = calibrate_threshold(
             unans_scores,
             max_false_answer_rate=settings.max_false_answer_rate,
         )
         outcomes, _ = _evaluate_gate(
-            train_qids,
-            train_unans_set,
-            train_qrels,
-            train_reranked,
-            train_reranked,
+            cal_qids,
+            cal_unans_set,
+            all_qrels,
+            cal_reranked,
+            cal_reranked,
             threshold=tau,
             answer_top_k=settings.answer_top_k,
         )
@@ -440,7 +554,7 @@ def run_experiment_b(
             "train_metrics": summary.model_dump(),
         }
 
-    # Pre-registered selection rule on TRAIN ONLY:
+    # Pre-registered selection rule on CALIBRATION ONLY:
     # highest coverage at FAR <= 5% (tie-break: supported_answer_rate, abstention_f1)
     selected_key = max(
         train_candidates,
@@ -452,57 +566,76 @@ def run_experiment_b(
     )
     selected_info = train_candidates[selected_key]
 
-    # --- SINGLE FINAL EVALUATION ON TEST (frozen winner + dense cosine reference baseline) ---
+    # --- SINGLE FINAL EVALUATION ON DISJOINT EVAL SET ---
     test_evaluations: dict[str, dict[str, Any]] = {}
     test_outcomes_by_key: dict[str, list[AbstentionOutcome]] = {}
 
-    # Always evaluate the required reference baseline (dense_cosine) at its train-frozen τ
-    dense_test_outcomes, dense_test_records = _evaluate_gate(
-        test_qids,
-        test_unans_set,
-        test_qrels,
-        test_dense,
-        test_rrf20,
+    # Always evaluate the required reference baseline (dense_cosine) at its frozen τ
+    dense_eval_outcomes, dense_eval_records = _evaluate_gate(
+        eval_qids,
+        eval_unans_set,
+        all_qrels,
+        eval_dense,
+        eval_rrf20,
         threshold=dense_tau,
         answer_top_k=settings.answer_top_k,
     )
-    test_outcomes_by_key["dense_cosine"] = dense_test_outcomes
+    test_outcomes_by_key["dense_cosine"] = dense_eval_outcomes
     test_evaluations["dense_cosine"] = {
         "gate_key": "dense_cosine",
         "label": train_candidates["dense_cosine"]["label"],
         "model": train_candidates["dense_cosine"]["model"],
         "frozen_tau": float(dense_tau),
-        **_summarize_with_bootstrap(dense_test_outcomes, dense_test_records),
-        "per_query": dense_test_records,
+        **_summarize_with_bootstrap(
+            dense_eval_outcomes, dense_eval_records, qid_to_comp=all_qid_to_comp
+        ),
+        "per_query": dense_eval_records,
     }
 
-    # Evaluate the train-selected winning gate ONCE on test (if distinct from dense_cosine)
+    # Evaluate the selected winning gate ONCE on eval (if distinct from dense_cosine)
     if selected_key != "dense_cosine":
-        winner_reranker = loaded_rerankers[selected_key]
+        winner_model = reranker_models[selected_key]
         winner_tau = float(selected_info["tau"])
-        test_reranked = _score_with_cross_encoder_batched(
-            winner_reranker,
-            test_qids,
-            queries,
-            test_rrf20,
+        winner_cache_key = ScoreCacheKey(
+            model_name=winner_model,
+            corpus_hash=corpus_hash,
+            index_name=index_name,
+            top_k=settings.rerank_candidates,
+            embedding_model=settings.embedding_model,
+            retrieval_candidates=settings.retrieval_candidates,
+            rrf_k=settings.rrf_k,
         )
-        winner_test_outcomes, winner_test_records = _evaluate_gate(
-            test_qids,
-            test_unans_set,
-            test_qrels,
-            test_reranked,
-            test_reranked,
+        winner_cache_file = cache_path_for(cache_dir, winner_cache_key)
+        eval_reranked = score_with_cache(
+            qids=eval_qids,
+            queries=queries,
+            candidates_by_qid=eval_rrf20,
+            cache_path=winner_cache_file,
+            cache_key=winner_cache_key,
+            scorer_factory=lambda m=winner_model: CrossEncoderReranker(  # type: ignore[misc]
+                model_name=m, device=device, batch_size=64
+            ),
+            verbose_label=f"{selected_key}:eval",
+        )
+        winner_eval_outcomes, winner_eval_records = _evaluate_gate(
+            eval_qids,
+            eval_unans_set,
+            all_qrels,
+            eval_reranked,
+            eval_reranked,
             threshold=winner_tau,
             answer_top_k=settings.answer_top_k,
         )
-        test_outcomes_by_key[selected_key] = winner_test_outcomes
+        test_outcomes_by_key[selected_key] = winner_eval_outcomes
         test_evaluations[selected_key] = {
             "gate_key": selected_key,
             "label": selected_info["label"],
             "model": selected_info["model"],
             "frozen_tau": float(winner_tau),
-            **_summarize_with_bootstrap(winner_test_outcomes, winner_test_records),
-            "per_query": winner_test_records,
+            **_summarize_with_bootstrap(
+                winner_eval_outcomes, winner_eval_records, qid_to_comp=all_qid_to_comp
+            ),
+            "per_query": winner_eval_records,
         }
 
     paired_diff: dict[str, dict[str, Any]] | None = None
@@ -510,19 +643,24 @@ def run_experiment_b(
         paired_diff = _paired_abstention_diff(
             test_outcomes_by_key["dense_cosine"],
             test_outcomes_by_key[selected_key],
+            qid_to_comp=all_qid_to_comp,
         )
 
     payload: dict[str, Any] = {
         "experiment": "B_abstention",
-        "dataset": "BEIR SciFact (reduced zero-leakage corpus)",
+        "dataset": "BEIR SciFact (reduced zero-leakage corpus, component-disjoint cal/eval)",
         "index_name": index_name,
         "corpus_size": len(docs),
         "removed_docs": len(removed_docs),
         "split_counts": {
             "train_answerable": len(split.train_answerable_qids),
-            "train_unanswerable": len(split.train_unanswerable_qids),
+            "cal_unanswerable": len(cal_unans_qids),
+            "cal_unanswerable_components": len(partition.cal_component_ids),
             "test_answerable": len(split.test_answerable_qids),
-            "test_unanswerable": len(split.test_unanswerable_qids),
+            "eval_unanswerable": len(eval_unans_qids),
+            "eval_unanswerable_components": len(partition.eval_component_ids),
+            "eval_components_total": len({all_qid_to_comp[q] for q in eval_qids}),
+            "cal_eval_component_overlap": 0,
         },
         "hardware": hardware,
         "calibration_rule": (
@@ -557,8 +695,10 @@ def format_markdown_report(result: dict[str, Any]) -> str:
         f"## Experiment B — Abstention calibrée hors LLM (index `{result['index_name']}`, "
         f"{result['corpus_size']} docs)",
         f"Hardware: {hw['cpu']} ({hw['accelerator']}), {hw['os']}",
-        f"Train: {sc['train_answerable']} avec réponse / {sc['train_unanswerable']} sans réponse "
-        f"| Test: {sc['test_answerable']} avec réponse / {sc['test_unanswerable']} sans réponse",
+        f"Cal: {sc['train_answerable']} avec réponse / {sc['cal_unanswerable']} sans réponse "
+        f"({sc['cal_unanswerable_components']} grappes) | "
+        f"Eval: {sc['test_answerable']} avec réponse / {sc['eval_unanswerable']} sans réponse "
+        f"({sc['eval_unanswerable_components']} grappes)",
         "",
         "### 1. Calibration & sélection sur `train` uniquement (FAR <= 5 %)",
         "| Porte candidate | τ gelé | FAR (train) | Couverture (train) | "
@@ -628,6 +768,11 @@ def _parse_args() -> argparse.Namespace:
         type=Path,
         default=Path("artifacts/experiment_b_abstention.json"),
     )
+    parser.add_argument(
+        "--cache-dir",
+        type=Path,
+        default=Path("artifacts/score_cache"),
+    )
     return parser.parse_args()
 
 
@@ -640,6 +785,7 @@ def main() -> None:
         database_url=args.database_url,
         device=args.device,
         output_path=args.output,
+        cache_dir=args.cache_dir,
     )
     print(format_markdown_report(result))
     print(f"\nSaved JSON report to {args.output}")

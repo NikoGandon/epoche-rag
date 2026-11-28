@@ -157,6 +157,51 @@ def test_calibrate_threshold_conformal_ltt_and_bonferroni() -> None:
     assert res_small.threshold > max(small)
 
 
+def test_calibrate_threshold_conformal_cluster_level() -> None:
+    # 147 independent clusters (matching SciFact train unanswerable components),
+    # each with 2 correlated queries -> 294 queries total, but n_calibration must be 147.
+    scores: list[float] = []
+    cluster_ids: list[str] = []
+    for i in range(1, 148):
+        s_hi = i / 147.0
+        s_lo = max(0.0, s_hi - 0.002)
+        scores.extend([s_hi, s_lo])
+        cluster_ids.extend([f"c{i:03d}", f"c{i:03d}"])
+
+    res_m1 = calibrate_threshold_conformal(
+        scores,
+        cluster_ids=cluster_ids,
+        max_false_answer_rate=0.05,
+        delta=0.05,
+        num_hypotheses=1,
+    )
+    assert res_m1.calibration_unit == "cluster"
+    assert res_m1.n_calibration == 147
+    assert res_m1.n_queries == 294
+    assert res_m1.certified is True
+    assert res_m1.false_answers == 2  # k=2 -> ucb ~0.0422 <= 0.05; k=3 -> ~0.0519 > 0.05
+    assert res_m1.clopper_pearson_ucb <= 0.05
+
+    res_m3 = calibrate_threshold_conformal(
+        scores,
+        cluster_ids=cluster_ids,
+        max_false_answer_rate=0.05,
+        delta=0.05,
+        num_hypotheses=3,
+    )
+    assert res_m3.false_answers == 1  # k=1 -> ucb ~0.0404 <= 0.05; k=2 -> ~0.0517 > 0.05
+    assert res_m3.threshold > res_m1.threshold
+
+    # Cluster-level threshold must be strictly stricter than naive query-level on correlated pairs
+    res_naive = calibrate_threshold_conformal(
+        scores, max_false_answer_rate=0.05, delta=0.05, num_hypotheses=1
+    )
+    assert res_m1.threshold > res_naive.threshold
+
+    with pytest.raises(ValueError, match="cluster_ids"):
+        calibrate_threshold_conformal(scores, cluster_ids=cluster_ids[:-1])
+
+
 def test_extract_gate_features_fast_and_full() -> None:
     dense = [
         ScoredDocument(doc_id="d1", score=0.90),

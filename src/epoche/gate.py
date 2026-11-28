@@ -22,6 +22,8 @@ class ConformalCalibrationResult(StrictModel):
     n_calibration: int = Field(ge=1)
     false_answers: int = Field(ge=0)
     certified: bool
+    calibration_unit: str = "query"
+    n_queries: int | None = Field(default=None, ge=1)
 
 
 class LogisticGateModel(StrictModel):
@@ -171,6 +173,7 @@ def clopper_pearson_upper(k: int, n: int, *, delta: float = 0.05) -> float:
 def calibrate_threshold_conformal(
     unanswerable_scores: Sequence[float],
     *,
+    cluster_ids: Sequence[str] | None = None,
     max_false_answer_rate: float = 0.05,
     delta: float = 0.05,
     num_hypotheses: int = 1,
@@ -180,6 +183,12 @@ def calibrate_threshold_conformal(
     Controls the finite-sample False Answer Rate at level ``max_false_answer_rate`` (alpha)
     with probability at least ``1 - delta`` under exchangeability, by testing candidate
     thresholds in fixed-sequence order from most conservative to most permissive.
+
+    When queries are correlated in clusters (e.g., claims and negations sharing a corpus
+    document in a bipartite connected component), pass ``cluster_ids`` so Clopper-Pearson
+    is evaluated on independent cluster maxima ``max_{q in c} score(q)``. That yields an
+    exact finite-sample bound on the cluster-level FAR (``P(any false answer in a random
+    unanswerable cluster) <= alpha``), avoiding inflated effective sample sizes.
 
     When selecting across multiple candidate gates, pass ``num_hypotheses`` (number of gates)
     to apply a Bonferroni correction ``delta / num_hypotheses`` against selection bias.
@@ -195,12 +204,30 @@ def calibrate_threshold_conformal(
     if num_hypotheses < 1:
         raise ValueError(f"num_hypotheses must be >= 1, got {num_hypotheses}")
 
-    n = len(unanswerable_scores)
+    n_queries = len(unanswerable_scores)
+    if cluster_ids is not None:
+        if len(cluster_ids) != n_queries:
+            raise ValueError(
+                f"cluster_ids length ({len(cluster_ids)}) must match "
+                f"unanswerable_scores length ({n_queries})"
+            )
+        cluster_max: dict[str, float] = {}
+        for cid, score in zip(cluster_ids, unanswerable_scores, strict=True):
+            s = float(score)
+            if cid not in cluster_max or s > cluster_max[cid]:
+                cluster_max[cid] = s
+        unit_scores = list(cluster_max.values())
+        unit_label = "cluster"
+    else:
+        unit_scores = [float(s) for s in unanswerable_scores]
+        unit_label = "query"
+
+    n = len(unit_scores)
     eff_delta = delta / num_hypotheses
-    max_score = float(max(unanswerable_scores))
+    max_score = float(max(unit_scores))
     strict_top = math.nextafter(max_score, math.inf)
 
-    # Start at the most conservative threshold (0 false answers on calibration set)
+    # Start at the most conservative threshold (0 false answers on calibration units)
     best_tau = strict_top
     best_k = 0
     best_ucb = clopper_pearson_upper(0, n, delta=eff_delta)
@@ -208,8 +235,8 @@ def calibrate_threshold_conformal(
 
     if certified:
         # Fixed-sequence testing descending along candidate thresholds
-        for candidate in sorted(set(unanswerable_scores), reverse=True):
-            k = sum(1 for s in unanswerable_scores if s >= candidate)
+        for candidate in sorted(set(unit_scores), reverse=True):
+            k = sum(1 for s in unit_scores if s >= candidate)
             ucb = clopper_pearson_upper(k, n, delta=eff_delta)
             if ucb <= max_false_answer_rate:
                 best_tau = float(candidate)
@@ -228,6 +255,8 @@ def calibrate_threshold_conformal(
         n_calibration=n,
         false_answers=best_k,
         certified=certified,
+        calibration_unit=unit_label,
+        n_queries=n_queries,
     )
 
 
