@@ -3,19 +3,23 @@
 from __future__ import annotations
 
 import math
+import random
 
 import pytest
+from scipy.stats import binom as scipy_binom  # type: ignore[import-untyped]
 
 from epoche.gate import (
     calibrate_threshold,
     calibrate_threshold_conformal,
+    calibrate_threshold_split_conformal,
     clopper_pearson_upper,
     decide,
     decide_from_score,
     extract_gate_features,
     fit_logistic_gate,
+    oracle_far_quantile,
 )
-from epoche.schemas import DecisionStatus, ScoredDocument
+from epoche.schemas import DecisionStatus, GuaranteeType, ScoredDocument
 
 
 def test_decide_answerable_abstained_and_boundary() -> None:
@@ -270,3 +274,165 @@ def test_fit_logistic_gate_learns_separation_and_stationarity() -> None:
         fit_logistic_gate([], [])
     with pytest.raises(ValueError):
         fit_logistic_gate(rows[:4], [1, 1, 1, 1])
+
+
+def test_guarantee_type_enum_values() -> None:
+    assert GuaranteeType.PAC_LTT.value == "pac_ltt"
+    assert GuaranteeType.MARGINAL.value == "marginal"
+    assert GuaranteeType.EMPIRICAL.value == "empirical"
+    assert set(GuaranteeType) == {
+        GuaranteeType.PAC_LTT,
+        GuaranteeType.MARGINAL,
+        GuaranteeType.EMPIRICAL,
+    }
+
+
+def test_calibrate_threshold_split_conformal_quantile_levels() -> None:
+    # n=115, alpha=0.05 -> l = ceil(116 * 0.95) = 111 -> exactly n - l = 4 units above
+    scores_115 = [float(i) for i in range(1, 116)]
+    res_115 = calibrate_threshold_split_conformal(scores_115, max_false_answer_rate=0.05)
+    assert res_115.certified is True
+    assert res_115.n_calibration == 115
+    assert res_115.false_answers == 4
+    assert res_115.empirical_far == pytest.approx(4 / 115)
+    assert sum(1 for s in scores_115 if s >= res_115.threshold) == 4
+
+    # n=172 -> l = ceil(173 * 0.95) = 165 -> 7 units above
+    scores_172 = [float(i) for i in range(1, 173)]
+    res_172 = calibrate_threshold_split_conformal(scores_172, max_false_answer_rate=0.05)
+    assert res_172.certified is True
+    assert res_172.false_answers == 7
+    assert sum(1 for s in scores_172 if s >= res_172.threshold) == 7
+
+    # n=19 -> l = 19 (robust to float rounding of 20 * 0.95) -> certified, 0 above
+    scores_19 = [float(i) for i in range(1, 20)]
+    res_19 = calibrate_threshold_split_conformal(scores_19, max_false_answer_rate=0.05)
+    assert res_19.certified is True
+    assert res_19.false_answers == 0
+    assert res_19.threshold > max(scores_19)
+
+    # n=18 -> l = 19 > n -> cannot guarantee -> threshold = inf, not certified
+    scores_18 = [float(i) for i in range(1, 19)]
+    res_18 = calibrate_threshold_split_conformal(scores_18, max_false_answer_rate=0.05)
+    assert res_18.certified is False
+    assert res_18.threshold == math.inf
+    assert res_18.false_answers == 0
+    assert res_18.empirical_far == 0.0
+    assert res_18.violation_probability is None
+    # inf threshold abstains on every finite score
+    assert decide_from_score(0.99, threshold=res_18.threshold).status == DecisionStatus.ABSTAINED
+
+    with pytest.raises(ValueError):
+        calibrate_threshold_split_conformal([], max_false_answer_rate=0.05)
+    with pytest.raises(ValueError):
+        calibrate_threshold_split_conformal([0.1, 0.2], max_false_answer_rate=0.0)
+    with pytest.raises(ValueError):
+        calibrate_threshold_split_conformal([0.1, 0.2], max_false_answer_rate=1.0)
+    with pytest.raises(ValueError):
+        calibrate_threshold_split_conformal([0.1, 0.2], report_delta=0.0)
+    with pytest.raises(ValueError):
+        calibrate_threshold_split_conformal([0.1, 0.2], report_delta=1.0)
+
+
+def test_calibrate_threshold_split_conformal_ties() -> None:
+    # n=20, alpha=0.05 -> l = ceil(21 * 0.95) = 20 -> threshold strictly above the top score
+    scores = [0.1] * 10 + [0.9] * 10
+    res = calibrate_threshold_split_conformal(scores, max_false_answer_rate=0.05)
+    assert res.certified is True
+    assert res.n_calibration == 20
+    assert res.threshold > 0.9
+    assert res.false_answers == 0
+    assert sum(1 for s in scores if s >= res.threshold) == 0
+
+
+def test_calibrate_threshold_split_conformal_cluster_aggregation() -> None:
+    # 115 clusters of 2 correlated queries -> 230 queries but 115 calibration units
+    scores: list[float] = []
+    cluster_ids: list[str] = []
+    for i in range(1, 116):
+        s_hi = i / 115.0
+        s_lo = max(0.0, s_hi - 0.001)
+        scores.extend([s_hi, s_lo])
+        cluster_ids.extend([f"c{i:03d}", f"c{i:03d}"])
+
+    res = calibrate_threshold_split_conformal(
+        scores, cluster_ids=cluster_ids, max_false_answer_rate=0.05
+    )
+    assert res.calibration_unit == "cluster"
+    assert res.n_calibration == 115
+    assert res.n_queries == 230
+    assert res.certified is True
+    # Cluster maxima are 1/115 .. 1.0; l = 111 -> 4 cluster maxima above the threshold
+    assert res.false_answers == 4
+
+    with pytest.raises(ValueError, match="cluster_ids"):
+        calibrate_threshold_split_conformal(scores, cluster_ids=cluster_ids[:-1])
+
+
+def test_split_conformal_violation_probability_matches_scipy() -> None:
+    scores = [float(i) for i in range(1, 116)]
+    res = calibrate_threshold_split_conformal(scores, max_false_answer_rate=0.05)
+    assert res.certified is True
+    assert res.violation_probability is not None
+    # P(Bin(115, 0.05) <= n - l = 4) ~ 0.31
+    assert res.violation_probability == pytest.approx(0.31, abs=0.01)
+    assert res.violation_probability == pytest.approx(scipy_binom.cdf(4, 115, 0.05), rel=1e-9)
+
+
+def test_calibration_results_report_guarantee_and_marginal_bound() -> None:
+    scores = [float(i) / 234.0 for i in range(1, 235)]
+
+    # LTT keeps its PAC guarantee and reports no violation probability
+    res_ltt = calibrate_threshold_conformal(scores, max_false_answer_rate=0.05, delta=0.05)
+    assert res_ltt.guarantee == GuaranteeType.PAC_LTT
+    assert res_ltt.violation_probability is None
+    assert res_ltt.marginal_far_bound == (res_ltt.false_answers + 1) / (res_ltt.n_calibration + 1)
+
+    # Split conformal reports the marginal guarantee with the same (k + 1) / (n + 1) bound
+    res_split = calibrate_threshold_split_conformal(scores, max_false_answer_rate=0.05)
+    assert res_split.guarantee == GuaranteeType.MARGINAL
+    assert res_split.marginal_far_bound == (
+        res_split.false_answers + 1
+    ) / (res_split.n_calibration + 1)
+    assert res_split.marginal_far_bound <= 0.05 + 1.0 / (res_split.n_calibration + 1)
+
+
+def test_split_conformal_marginal_validity_monte_carlo() -> None:
+    rng = random.Random(20250607)
+    n = 50
+    alpha = 0.05
+    reps = 2000
+    false_answers = 0
+    for _ in range(reps):
+        cal_scores = [rng.random() for _ in range(n)]
+        test_score = rng.random()
+        res = calibrate_threshold_split_conformal(cal_scores, max_false_answer_rate=alpha)
+        if test_score >= res.threshold:
+            false_answers += 1
+    # Marginal guarantee E[FAR] <= alpha must hold up to Monte-Carlo noise
+    assert false_answers / reps <= alpha + 0.015
+
+
+def test_oracle_far_quantile_reference_and_validation() -> None:
+    # Smallest k with P(Bin(57, 0.05) <= k) >= 0.95 is k = 6
+    val = oracle_far_quantile(57, true_far=0.05)
+    assert val == pytest.approx(6 / 57)
+    assert val * 57 == 6
+    assert scipy_binom.cdf(5, 57, 0.05) < 0.95 <= scipy_binom.cdf(6, 57, 0.05)
+
+    # Degenerate true FAR values
+    assert oracle_far_quantile(10, true_far=0.0) == 0.0
+    assert oracle_far_quantile(10, true_far=1.0) == 1.0
+
+    with pytest.raises(ValueError):
+        oracle_far_quantile(0, true_far=0.05)
+    with pytest.raises(ValueError):
+        oracle_far_quantile(-3, true_far=0.05)
+    with pytest.raises(ValueError):
+        oracle_far_quantile(57, true_far=-0.01)
+    with pytest.raises(ValueError):
+        oracle_far_quantile(57, true_far=1.01)
+    with pytest.raises(ValueError):
+        oracle_far_quantile(57, true_far=0.05, quantile=0.0)
+    with pytest.raises(ValueError):
+        oracle_far_quantile(57, true_far=0.05, quantile=1.0)
