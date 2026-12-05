@@ -289,7 +289,11 @@ class SearchEngine:
                 )
             reranked_top, rerank_ms = self._reranker.rerank_with_timing(request.query, fused_top)
             t_g0 = time.perf_counter()
-            decision = decide(reranked_top, threshold=self.active_threshold)
+            # The gate must see exactly the candidate pool it was calibrated on (RRF top
+            # `rerank_candidates`), whatever `top_k` the client asked for.
+            gate_ids = {d.doc_id for d in fused_top[: self._settings.rerank_candidates]}
+            gate_pool = [d for d in reranked_top if d.doc_id in gate_ids]
+            decision = decide(gate_pool, threshold=self.active_threshold)
             gate_ms = (time.perf_counter() - t_g0) * 1000.0
             ranked_passages = reranked_top
 
