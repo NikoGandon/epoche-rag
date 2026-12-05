@@ -10,6 +10,7 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Protocol
 
+from epoche.calibration import compute_corpus_sha256
 from epoche.reranker import _format_candidate_text
 from epoche.schemas import Document, ScoredDocument, StrictModel
 
@@ -52,15 +53,7 @@ class RerankScoreCachePayload(StrictModel):
 
 def compute_corpus_hash(documents: Sequence[Document]) -> str:
     """Compute a deterministic SHA-256 hash over all corpus documents ordered by ``doc_id``."""
-    hasher = hashlib.sha256()
-    for doc in sorted(documents, key=lambda d: d.doc_id):
-        hasher.update(doc.doc_id.encode("utf-8"))
-        hasher.update(b"\0")
-        hasher.update(doc.title.encode("utf-8"))
-        hasher.update(b"\0")
-        hasher.update(doc.text.encode("utf-8"))
-        hasher.update(b"\n")
-    return hasher.hexdigest()
+    return compute_corpus_sha256(documents)
 
 
 def cache_key_digest(key: ScoreCacheKey) -> str:
