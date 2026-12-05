@@ -4,41 +4,42 @@
 
 > **ἐποχή** (*épochè*): in Greek skepticism, suspending judgment when evidence is insufficient. **Épochè is the calibrated abstention gate before the G in RAG.**
 
-**TL;DR** — Without an LLM, a retrieval score cannot certify low-risk answers on SciFact: certified gates answer only 0–5% of answerable questions (median), while uncertified thresholds answer ~25% but exceed the 5% error target in many splits. The gap between the two comes from the small number of independent unanswerable examples; the ~25% ceiling itself comes from the retrieval signal.
+**TL;DR** — Without an LLM, a retrieval score can certify low-risk abstention on SciFact once calibrated at sufficient sample size, but still hits a ~20–25% coverage ceiling. Calibrating on **572** independent components via Leave-One-Component-Out (LOCO) virtual unanswerables lifts **PAC-certified** ($\alpha = \delta = 5\%$) coverage from **0–4%** (on 115 components) to **15.6%–19.0%** deployed (**13.7%–17.0%** median across 200 seeds), while holding FAR on the 172 real unanswerable components at **1.7%–2.3%** (under the 5% target). Breaking past ~20–25% requires a stronger semantic signal (such as NLI), not more calibration samples.
 
 **How far can a search engine know it cannot answer, without an LLM?**
-On BEIR SciFact (172 independent unanswerable connected components partitioned disjointly across 200 random seeds: 115 cal / 57 eval, zero component overlap, 211 answerable test queries):
-- **Empirical retrieval thresholds** (~5% cal FAR) reach **24.2%–26.5% median coverage**, but their **95th-percentile component FAR spikes to 14.0%**.
-- **Cluster-conformal LTT** ($\alpha = 5\%$, $\delta = 5\%$) keeps **95th-percentile component FAR at 3.5%–5.3%**, at the cost of collapsing median coverage to **0.0%–4.7%** (up to 12.3%–17.1% at p95) on 115 calibration clusters.
+On BEIR SciFact (572 connected components of the joint query-document graph, 1,109 queries; 172 really removed unanswerable components + 400 non-removed components, 211 answerable `test` queries):
+- **Experiment B (115 cal / 57 eval real components, 200 seeds)**: empirical thresholds (~5% cal FAR) reach **24.2%–26.5%** median coverage, but 95th-percentile component FAR spikes to **14.0%**; PAC-LTT ($\alpha = \delta = 5\%$) holds p95 FAR at **3.5%–5.3%** but collapses median coverage to **0.0%–4.3%** (caused by `k ≤ 1/115` and a single unannotated-support outlier, query `224`).
+- **Experiment C (572 LOCO virtual components on the served `scifact_full` index, $\alpha = \delta = 5\%$)**: excluding each component's own documents from its candidate pool yields 572 calibration units statistically indistinguishable from the 172 real ones (KS $p = 0.74$ dense, $p = 0.52$ rerank), lifting deployed **PAC-LTT** coverage to **15.6%** (`dense_cosine`) and **19.0%** (`bge-reranker-base`) with **1.7%–2.3%** FAR on the 172 real unanswerable components.
 
-> **Scope of the conformal guarantee**: Clopper-Pearson LTT bounds the **component-level** false answer rate — $P(\ge 1\text{ false answer in a random unanswerable component}) \le \alpha$ with probability $\ge 1 - \delta$ under component exchangeability with this synthetic protocol — **not** per individual query.
+> **Scope of the conformal guarantee**: Clopper-Pearson PAC-LTT bounds the **component-level** false answer rate — $P(\ge 1\text{ false answer in a random unanswerable component}) \le \alpha$ with probability $\ge 1 - \delta$ under component exchangeability (whereas marginal split conformal bounds $\mathbb{E}[\text{FAR}] \le \alpha$ in expectation) — **not** per individual query or under arbitrary out-of-domain shift.
 
-![Non-LLM abstention on BEIR SciFact — FAR vs coverage curve](docs/risk_coverage.png)
+## Experiment C — LOCO Calibration on 572 Components (`α = δ = 5%`, `scifact_full`, CPU)
 
-## 200-Seed Disjoint Evaluation (115 cal / 57 eval clusters, `cal ∩ eval = ∅`, 211 test answerable)
-
-Values show **median `[p05, p95]`** across 200 random disjoint partitions of the 172 unanswerable components:
-
-| Gate (calibrated on 115 clusters, eval on 57 disjoint clusters) | Eval Latency | Coverage (`/211`) | Query FAR | Component FAR (`/57`) |
+| Metric | `dense_cosine` — **PAC-LTT** *(default `fast`)* | `dense_cosine` — Marginal | `bge-reranker-base` — **PAC-LTT** *(default `rerank`)* | `bge-reranker-base` — Marginal |
 |---|---:|---:|---:|---:|
-| `dense_cosine` (empirical, cal FAR ≤ 5%) | ~8 ms | 24.2% `[23.2%, 28.5%]` | 4.3% `[0.9%, 11.4%]` | 5.3% `[1.8%, 14.0%]` |
-| `dense_cosine` (cluster conformal LTT, `m=1`) | ~8 ms | **0.0%** `[0.0%, 12.3%]` | 0.0% `[0.0%, 3.9%]` | **0.0%** `[0.0%, 3.5%]` |
-| `bge-reranker-base` (empirical, cal FAR ≤ 5%) | ~870 ms | 26.5% `[25.1%, 32.7%]` | 4.4% `[0.9%, 10.2%]` | 7.0% `[1.8%, 14.0%]` |
-| `bge-reranker-base` (cluster conformal LTT, `m=1`) | ~870 ms | **4.3%** `[4.3%, 17.1%]` | 0.0% `[0.0%, 3.4%]` | **0.0%** `[0.0%, 5.3%]` |
-| `multisignal_fast` (7 QPP signals, emp. OOF)\* | ~8 ms | 22.8% `[16.6%, 29.9%]` | 3.7% `[0.0%, 11.1%]` | 5.3% `[0.0%, 12.3%]` |
-| `multisignal_fast` (7 QPP signals, conf. OOF `m=1`)\* | ~8 ms | **4.7%** `[1.4%, 9.5%]` | 0.0% `[0.0%, 1.9%]` | **0.0%** `[0.0%, 3.5%]` |
+| Virtual ≈ real? (KS distance, perm. $p$) | `0.061` ($p = 0.74$) | `0.061` ($p = 0.74$) | `0.073` ($p = 0.52$) | `0.073` ($p = 0.52$) |
+| Real FAR on 172 **removed** components `[95% CI]` | **1.7%** `[0.4%, 5.0%]` | 2.3% `[0.6%, 5.8%]` | **2.3%** `[0.6%, 5.8%]` | 2.3% `[0.6%, 5.8%]` |
+| Mean eval component FAR (200 seeds, 381/191) | **2.9%** | 4.8% | **2.9%** | 5.1% |
+| Eval coverage median `[p05, p95]` (200 seeds) | **13.7%** `[9.3%, 18.4%]` | 17.6% `[13.0%, 22.8%]` | **17.0%** `[12.3%, 22.8%]` | 25.1% `[20.8%, 30.2%]` |
+| Deployed threshold $\tau$ (572 units, `k/572`) | **`0.8526`** (`19/572`) | `0.8484` (`27/572`) | **`0.9908`** (`19/572`) | `0.9794` (`27/572`) |
+| Deployed coverage (`/211` `test` answerable) | **15.6%** (33/211) | 16.6% (35/211) | **19.0%** (40/211) | 24.2% (51/211) |
 
-*\*Learned gates only: 141/211 answerable test queries share a connected component with `train` (fixed-score gates `dense_cosine` and `bge-reranker-base` are unaffected). Full `seed=42` tables, 95% cluster-bootstrap CIs, and Bonferroni `m=3` sensitivity: [`docs/experiments.md`](docs/experiments.md).*
+With 572 units, the PAC-vs-marginal gap shrinks to **1 point** in `dense_cosine` (`15.6%` vs `16.6%`, while cutting $P(\text{true FAR} > 5\%)$ from `42.7%` to `≤ 5%`), so both API profiles serve **PAC-LTT** by default (`calibration/*.pac_ltt.json`).
+
+![Experiment B disjoint FAR vs coverage curve on BEIR SciFact](docs/risk_coverage.png)
+
+*Full Experiment A, B (200-seed 115/57 disjoint sweep, `seed=42` cluster-bootstrap CIs, multi-signal QPP), and Experiment C tables: [`docs/experiments.md`](docs/experiments.md).*
 
 ## Key Findings
 
-- **RRF beats or matches cross-encoders at 110× lower latency**: Hybrid RRF (`pgvector` HNSW + `bm25s`, ~8 ms) reaches `nDCG@10 = 0.722` (+3.6 pts vs BM25, 95% CI `[+1.5, +5.6]`). `MiniLM-L-6-v2` degrades retrieval (-2.0 pts) and `bge-reranker-base` adds +0.1 pt for ~870 ms.
-- **`pgvector` silent cap pitfall**: HNSW defaults to `hnsw.ef_search = 40`, silently truncating `LIMIT 100` queries to 40 results. Setting `SET LOCAL hnsw.ef_search = max(40, top_k)` lifts dense `Recall@100` by **+3.7 pts** (`0.904 → 0.942`).
-- **Why finite-sample certification needs both more clusters and a stronger signal**: on 115 independent clusters, Clopper-Pearson (`α=5%`, `δ=5%`) allows at most `k=1/115` failures — a single high-scoring unanswerable outlier pushes `dense_cosine` to `τ=0.9544` (0% coverage). Calibrating on **all 172 clusters** for deployment relaxes the budget to `k=3/172` (`τ=0.8621` for `fast`, `τ=0.9945` for `rerank`), while breaking past ~15–20% low-risk coverage likely requires semantic verification such as NLI (untested here; future work) evaluated on a fresh second dataset.
+- **RRF beats or matches cross-encoders at 110× lower latency**: Hybrid RRF (`pgvector` + `bm25s`, ~8 ms eval) reaches `nDCG@10 = 0.722` (+3.6 pts vs BM25, 95% CI `[+1.5, +5.6]`). `MiniLM-L-6-v2` degrades retrieval (-2.0 pts) and `bge-reranker-base` adds +0.1 pt for ~870 ms.
+- **`pgvector` silent cap pitfall**: HNSW defaults to `hnsw.ef_search = 40`, silently truncating `LIMIT 100` queries to 40 results. Setting `SET LOCAL hnsw.ef_search = max(40, top_k)` lifts dense `Recall@100` by **+3.7 pts** (`0.904 → 0.942`). At SciFact scale (~5k docs), the API now defaults to **exact dense search** (`exact_dense_search=True`) so gate scores are completely independent of the HNSW graph.
+- **Sample size vs retrieval signal (Experiment C)**: LOCO calibration on 572 components on `scifact_full` solves both the small-sample PAC collapse (`0–4% → 15.6%–19.0%` deployed) and the `scifact_abstention` vs `scifact_full` index mismatch. A label-noise audit ([`evals/label_noise_audit.json`](evals/label_noise_audit.json)) traced the old `τ = 0.9544` dense collapse to a single unannotated-support outlier (query `224`), while CPU vs MPS drift is `≤ 3e-6` with zero flipped decisions. Even with 572 units, coverage plateaus at **~20–25%**, pointing to semantic verification (NLI) on a fresh dataset (e.g. SciFact-Open) as the next stage.
+- **Fail-closed calibration manifests**: models are pinned to exact Hugging Face commits, default to CPU `float32`, and startup verification (`verify_manifest`) refuses to boot if the served corpus SHA-256, model revision, device, or retrieval settings differ from the loaded `calibration/*.json` manifest (exposed on `GET /v1/calibration`).
 
 ## Example
 
-After `make reproduce` and `make api` (default `fast` profile: Hybrid RRF + 172-cluster conformal `dense_cosine` at `τ = 0.8621`, ~23 ms P50 / ~26 ms P95 API latency on Apple M5 with persistent PostgreSQL connection):
+After `make reproduce` and `make api` (default `fast` profile: Hybrid RRF + 572-component LOCO PAC-LTT `dense_cosine` at `τ = 0.8526`, verified at startup via `calibration/fast.pac_ltt.json`):
 
 ```bash
 curl -s -X POST http://127.0.0.1:8000/v1/query \
@@ -50,7 +51,7 @@ curl -s -X POST http://127.0.0.1:8000/v1/query \
 {
   "status": "ANSWERABLE",
   "score": 0.8759,
-  "threshold": 0.8621,
+  "threshold": 0.8526,
   "passages": [
     {"doc_id": "5953485", "title": "ADAR1 Forms a Complex with Dicer to Promote MicroRNA Processing and RNA-Induced Gene Silencing", "text": "..."}
   ]
@@ -64,7 +65,7 @@ curl -s -X POST http://127.0.0.1:8000/v1/query \
 ```
 
 ```jsonc
-{"status": "ABSTAINED", "score": 0.8032, "threshold": 0.8621, "passages": []}
+{"status": "ABSTAINED", "score": 0.8032, "threshold": 0.8526, "passages": []}
 ```
 
 `ANSWERABLE` means *"a relevant passage exists"*, **not** *"the claim is true"*: a claim and its negation pass identically with the same abstract. Judging entailment vs contradiction belongs to the next stage (NLI).
@@ -74,19 +75,20 @@ curl -s -X POST http://127.0.0.1:8000/v1/query \
 Prerequisites: Docker (or OrbStack) and [`uv`](https://docs.astral.sh/uv/).
 
 ```bash
-make reproduce   # sync, start pgvector, lint/type/test, run Exp A + B + extensions + plot (uses committed rerank cache)
-make api         # default fast profile (172-cluster conformal dense_cosine, tau=0.8621, ~23 ms P50 API)
-make api-rerank  # rerank profile (172-cluster conformal bge-reranker-base, tau=0.9945, ~870 ms/req)
+make reproduce   # sync, start pgvector, lint/type/test, run Exp A + B + extensions + C + plot (uses committed rerank caches)
+make api         # default fast profile (calibration/fast.pac_ltt.json, 572-component PAC-LTT dense_cosine, tau=0.8526)
+make api-rerank  # rerank profile (calibration/rerank.pac_ltt.json, 572-component PAC-LTT bge-reranker-base, tau=0.9908)
 ```
 
 - `GET /health` — PostgreSQL status and indexed document count.
+- `GET /v1/calibration` — active verified calibration manifest (`profile`, `guarantee`, `threshold`, `n_units`, `corpus_sha256`, pinned model revisions, `inference_device`; returns `404` when running without a manifest).
 - `POST /v1/search` — `mode`: `dense` | `bm25` | `hybrid_rrf` | `hybrid_rerank` (defaults to active profile), with per-stage latencies.
-- `POST /v1/query` — returns `ANSWERABLE` with citable passages or `ABSTAINED` (`score`, `threshold`, `passages: []`). Both API profiles default to their 172-cluster conformal LTT (`m=1`, `k=3/172`, `ucb=0.0445`) thresholds (`EPOCHE_FAST_ABSTENTION_THRESHOLD` / `EPOCHE_ABSTENTION_THRESHOLD`).
+- `POST /v1/query` — returns `ANSWERABLE` with citable passages or `ABSTAINED` (`score`, `threshold`, `passages: []`). Both `make api` and `make api-rerank` pin their verified 572-component PAC-LTT manifest via `EPOCHE_CALIBRATION_MANIFEST_PATH` (marginal manifests are also committed under `calibration/*.marginal.json`; fallback thresholds in `src/epoche/config.py` match PAC-LTT).
 - **CI**: `ruff`, `mypy --strict`, and `pytest` against live `pgvector/pgvector:pg16` with injected fake models (no weight downloads).
 
 ## Documentation & Related Project
 
-- **Full tables, 200-seed quantiles, `seed=42` cluster-bootstrap CIs, limitations & SHA-256 checksums**: [`docs/experiments.md`](docs/experiments.md)
+- **Full tables (Exp A, B, C), 200-seed quantiles, label-noise audit, limitations & SHA-256 checksums**: [`docs/experiments.md`](docs/experiments.md)
 - **Architecture decisions & negative results**: [`docs/decisions.md`](docs/decisions.md)
 - **Related project**: [Mêtis D0](https://github.com/NikoGandon/metis-d0) audits documents with LLM agents whose citations are verified verbatim before any judgment. Épochè handles the step before: deciding, without an LLM, whether enough evidence exists to answer.
 

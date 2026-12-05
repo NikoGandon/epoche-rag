@@ -1,6 +1,6 @@
 # Experimental Results — Épochè (`epoche-rag`)
 
-Complete protocol, 200-seed disjoint partition quantiles, `seed=42` cluster-bootstrap confidence intervals, 172-cluster deployment calibration, and data checksums for BEIR SciFact.
+Complete protocol, 200-seed disjoint partition quantiles, `seed=42` cluster-bootstrap confidence intervals, Experiment C LOCO calibration (572 components on `scifact_full`), label-noise audit, and data checksums for BEIR SciFact.
 
 For architectural decisions and negative-result analysis, see [`docs/decisions.md`](decisions.md).
 
@@ -8,10 +8,12 @@ For architectural decisions and negative-result analysis, see [`docs/decisions.m
 
 ## 1. Dataset (BEIR SciFact)
 
-- **Corpus**: 5,183 biomedical abstracts (1 passage = 1 abstract `title + text`, no chunking).
+- **Corpus**: 5,183 biomedical abstracts (1 passage = 1 abstract `title + text`, no chunking; canonical DB SHA-256 `761276df4f7e996dda40ab89eff7a5a81a64ffc07f94f1791a1d3088fee3b5ec`).
 - **Splits**: `train` (809 queries, 919 judgments); `test` (300 queries, 339 judgments).
-- **Hardware**: Apple M5 (MPS), macOS (`Darwin 27.2.0`), Python `3.12.16`.
-- **Rerank score cache**: committed under `artifacts/score_cache/` (1,109 queries × top-20 RRF candidates for both `ms-marco-MiniLM-L-6-v2` and `BAAI/bge-reranker-base`, keyed by model + corpus SHA-256 + candidate config) so all abstention evaluations and the 200-seed sweep run in seconds with zero cross-encoder inference.
+- **Hardware & determinism**:
+  - Experiments A and B were originally run on Apple M5 (MPS), macOS (`Darwin 27.2.0`), Python `3.12.16`.
+  - Experiment C and the deployed API default to **CPU `float32`** with **exact dense search** (`exact_dense_search=True`) and **pinned Hugging Face revisions** (`BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a`, `BAAI/bge-reranker-base@2cfc18c9415c912f9d8155881c133215df768a70`). CPU vs MPS score drift is at most `3e-6` with zero flipped gate decisions.
+- **Rerank score caches**: committed under `artifacts/score_cache/` — both Experiment B query-level top-20 caches (`ms-marco-MiniLM-L-6-v2` and `BAAI/bge-reranker-base`) and Experiment C's CPU pair-level cache (`pairs__bge-reranker-base__f5ac031e53f1.json`) — so all abstention evaluations and 200-seed sweeps run in seconds with zero cross-encoder inference.
 
 | File | SHA-256 |
 |---|---|
@@ -106,24 +108,80 @@ All 95% confidence intervals use **cluster bootstrap** over the 230 evaluation c
 
 ---
 
-## 6. Deployment Calibration — All 172 Unanswerable Components (Served by the API)
+## 6. Experiment C — LOCO Virtual Calibration on All 572 Components (`scifact_full`)
 
-When deploying the API (`src/epoche/config.py`), all **172** independent unanswerable components (323 queries) are used for cluster-conformal LTT calibration (`α = 5%`, `δ = 5%`), controlling $P(\ge 1\text{ false answer in a random unanswerable component}) \le 5\%$ with probability $\ge 95\%$ under component exchangeability:
+Experiment B showed that calibrating PAC-LTT on only `115` independent components (`k ≤ 1/115`) collapses median coverage to `0–4%`, while serving `scifact_full` (5,183 docs) with thresholds calibrated on `scifact_abstention` (4,979 docs) introduced an index mismatch.
 
-| API Profile / Gate | Variant | Budget (`k/172` clusters) | Clopper-Pearson UCB | Frozen Threshold τ |
-|---|---|---:|---:|---:|
-| **`fast`** (`dense_cosine`, default) | **Single gate (`m=1`)** | **`3/172`** | **`0.0445`** | **`0.8621343024728965`** |
-| `fast` (`dense_cosine`) | Bonferroni (`m=3`) | `2/172` | `0.0443` | `0.8685175337174494` |
-| **`rerank`** (`bge-reranker-base`, default) | **Single gate (`m=1`)** | **`3/172`** | **`0.0445`** | **`0.9945446252822876`** |
-| `rerank` (`bge-reranker-base`) | Bonferroni (`m=3`) | `2/172` | `0.0443` | `0.9956378340721130` |
+**Protocol (`loco_virtual_v1`, full artifact [`artifacts/experiment_c_loco.json`](../artifacts/experiment_c_loco.json))**:
+- For **every** connected component $c$ of the joint train+test bipartite graph (**572** components, **1,109** queries: 400 non-removed components $N$ + 172 really removed components $R$), exclude $c$'s own documents `docs(c)` from the candidate lists retrieved on the served `scifact_full` index (CPU `float32`, exact dense search, pinned revisions).
+- This produces **572** virtual unanswerable component units (each scored by $\max_{q \in c} \text{score}(q)$) calibrated directly on `scifact_full`, increasing the effective calibration sample size by **3.3×** (`172 → 572`).
+- Three calibration rules are compared at $\alpha = 5\%$ (and $\delta = 5\%$ for PAC-LTT):
+  - **PAC-LTT (`pac_ltt`)**: high-probability Clopper-Pearson upper bound $\le \alpha$ ($P(\text{true FAR} > \alpha) \le \delta$).
+  - **Marginal split conformal (`marginal`)**: classical split conformal guaranteeing $\mathbb{E}[\text{true FAR}] \le \alpha$ in expectation over the calibration draw, with explicit violation probability $P(\text{true FAR} > \alpha)$.
+  - **Empirical (`empirical`)**: smallest $\tau$ with calibration FAR $\le \alpha$ (no finite-sample guarantee).
+
+### E1 — Distributional Equivalence (400 Virtual Non-Removed vs 172 Real Unanswerable)
+
+Two-sample Kolmogorov-Smirnov test with 10,000 permutations (`seed=0`):
+
+| Gate | KS Distance | Permutation $p$-value | Virtual q50 / q95 / q99 | Real q50 / q95 / q99 |
+|---|---:|---:|---:|---:|
+| `dense_cosine` (`fast`) | `0.0607` | **`0.735`** | `0.7723` / `0.8495` / `0.8727` | `0.7693` / `0.8385` / `0.8640` |
+| `bge-reranker-base` (`rerank`) | `0.0728` | **`0.518`** | `0.3800` / `0.9808` / `0.9972` | `0.3244` / `0.9751` / `0.9949` |
+
+No statistically significant divergence is observed between virtual and real unanswerable component distributions; virtual upper tails are slightly heavier, making LOCO calibration mildly conservative on real unanswerables.
+
+### E2 — External Validation (Calibrate on 400 Virtual Components, Evaluate on 172 Real Removed)
+
+Oracle 95th-percentile FAR noise band for a gate with true FAR = 5% on 172 units: **`8.14%`**.
+
+| Gate & Rule (calibrated on 400 virtual components) | $\tau$ | Calib. (`k/400`) | Real Component FAR (`/172`) `[95% CI]` | Real Query FAR (`/323`) | Coverage (`/211`) |
+|---|---:|---:|---:|---:|---:|
+| `dense_cosine` — **PAC-LTT** ($\alpha=\delta=5\%$) | `0.8575` | `12/400` (UCB `0.0482`) | **1.7%** (3/172) `[0.4%, 5.0%]` | 1.5% (5/323) | **13.7%** (29/211) |
+| `dense_cosine` — Marginal ($\alpha=5\%$) | `0.8501` | `19/400` (viol. `46.8%`) | **2.3%** (4/172) `[0.6%, 5.8%]` | 1.9% (6/323) | **16.6%** (35/211) |
+| `bge-reranker-base` — **PAC-LTT** ($\alpha=\delta=5\%$) | `0.9929` | `12/400` (UCB `0.0482`) | **2.3%** (4/172) `[0.6%, 5.8%]` | 1.5% (5/323) | **18.5%** (39/211) |
+| `bge-reranker-base` — Marginal ($\alpha=5\%$) | `0.9810` | `19/400` (viol. `46.8%`) | **2.3%** (4/172) `[0.6%, 5.8%]` | 1.9% (6/323) | **23.7%** (50/211) |
+
+*(Empirical thresholds on 400 units match marginal to 1 ULP and yield identical E2 counts.)*
+
+### E3 — Repeated Disjoint Partition on 572 Virtual Components (200 Seeds: 381 Cal / 191 Eval)
+
+Reported as **median `[p05, p95]`** across `seeds = 0..199`. Oracle 95th-percentile FAR noise band on 191 units at true FAR = 5%: **`7.85%`**.
+
+| Gate & Rule (`381` cal / `191` eval) | $\tau$ median `[p05, p95]` | Coverage median `[p05, p95]` | Component FAR median `[p05, p95]` | Mean Comp. FAR | Seeds > Oracle Band |
+|---|---:|---:|---:|---:|---:|
+| `dense_cosine` — **PAC-LTT** | `0.8563` `[0.8504, 0.8608]` | **13.7%** `[9.3%, 18.4%]` | **2.6%** `[1.0%, 5.8%]` | **2.9%** | `0.0%` |
+| `dense_cosine` — Marginal | `0.8484` `[0.8434, 0.8504]` | **17.6%** `[13.0%, 22.8%]` | **4.7%** `[2.1%, 7.4%]` | **4.8%** | `3.0%` |
+| `bge-reranker-base` — **PAC-LTT** | `0.9929` `[0.9853, 0.9954]` | **17.0%** `[12.3%, 22.8%]` | **2.6%** `[0.5%, 5.8%]` | **2.9%** | `0.0%` |
+| `bge-reranker-base` — Marginal | `0.9794` `[0.9767, 0.9837]` | **25.1%** `[20.8%, 30.2%]` | **4.7%** `[2.1%, 8.4%]` | **5.1%** | `6.0%` |
+
+### E4 — Deployment Calibration on All 572 Components (Served by the API)
+
+All four manifests are committed under `calibration/` and verified against the served corpus SHA-256, pinned model revisions, CPU device, and exact dense search at API startup (`GET /v1/calibration`). `make api` and `make api-rerank` serve **PAC-LTT** by default (and `src/epoche/config.py` fallback thresholds match):
+
+| API Profile / Manifest | Guarantee | Budget (`k/572`) | Bound / Viol. Prob. | Frozen Threshold $\tau$ | Deployed Coverage (`/211`) |
+|---|---|---:|---:|---:|---:|
+| **`fast`** — [`calibration/fast.pac_ltt.json`](../calibration/fast.pac_ltt.json) *(default)* | **PAC-LTT** ($\alpha=\delta=5\%$) | **`19/572`** | **UCB `0.0484`** | **`0.8526199968230738`** | **15.6%** (33/211) |
+| `fast` — [`calibration/fast.marginal.json`](../calibration/fast.marginal.json) | Marginal ($\alpha=5\%$) | `27/572` | Marg. `0.0489` (viol. `42.7%`) | `0.8483973326209449` | 16.6% (35/211) |
+| **`rerank`** — [`calibration/rerank.pac_ltt.json`](../calibration/rerank.pac_ltt.json) *(default)* | **PAC-LTT** ($\alpha=\delta=5\%$) | **`19/572`** | **UCB `0.0484`** | **`0.9908207058906555`** | **19.0%** (40/211) |
+| `rerank` — [`calibration/rerank.marginal.json`](../calibration/rerank.marginal.json) | Marginal ($\alpha=5\%$) | `27/572` | Marg. `0.0489` (viol. `42.7%`) | `0.9794397950172425` | 24.2% (51/211) |
+
+*(Previous 172-component deployment thresholds on `scifact_abstention`, kept for reference: `fast` `τ = 0.8621343024728965`, `rerank` `τ = 0.9945446252822876`, `k = 3/172`, UCB `0.0445`.)*
+
+### Label-Noise Audit & Sensitivity ([`evals/label_noise_audit.json`](../evals/label_noise_audit.json))
+
+The 25 highest-scoring queries labeled unanswerable in `scifact_abstention` (union of top-15 exact dense cosine and top-15 `bge-reranker-base`) were audited against their best retrieved unannotated abstract:
+- **3 high-confidence label-noise cases**: queries `213` (`REFUTES`, doc `27054878`), `214` (`SUPPORTS`, doc `27054878`), and `224` (`SUPPORTS`, doc `952111`).
+- **Why Experiment B collapsed `dense_cosine` to 0%**: query `224` held the single highest unanswerable score in both dense (`0.9544`) and rerank (`0.9995`), so under the 115-cluster PAC-LTT budget (`k ≤ 1/115`) that single unannotated-support outlier forced `τ = 0.9544`.
+- **Sensitivity in Experiment C (`n = 571` units after excluding `213, 214, 224`)**: with 572 LOCO units (`k = 19`), the deployed PAC-LTT thresholds (`0.8526` and `0.9908`), deployed coverage (`15.6%` / `19.0%`), and E2/E3 results are **unchanged** — larger sample size makes PAC-LTT robust to isolated annotation noise.
 
 ---
 
 ## 7. Known Limitations
 
 1. **Answerable component overlap for learned gates**: **141/211** answerable `test` queries share a connected component with `train` answerable queries. This does **not** affect fixed-score gates (`dense_cosine`, `bge-reranker-base`), whose calibration uses unanswerable components only (`cal ∩ eval = ∅`), nor does it affect unanswerable FAR — but it can make `multisignal_fast` / `multisignal_full` coverage estimates slightly optimistic because their logistic weights are trained on `train` answerables.
-2. **Component-level vs query-level guarantee**: Clopper-Pearson LTT certifies the **component-level** false answer rate $P(\ge 1\text{ false answer in a random unanswerable component}) \le \alpha$ under component exchangeability with this synthetic removal protocol — not per individual query, and not automatically on arbitrary out-of-domain user queries.
-3. **Query distribution shift (*claims* vs keywords / open questions)**: SciFact only contains declarative biomedical claims, and retrieval models measure *relevance*, not *answerability*. Under `fast` (`τ = 0.8621`), `"microRNA"` (`0.856`) and `"What is Dicer required for?"` (`0.648`) both abstain; in `rerank` mode, negations (*better outcomes* vs *poorer prognosis*) still pass with the same abstract.
-4. **Incomplete BEIR annotations**: unannotated abstracts in the corpus can partially support a query labeled unanswerable.
-5. **Exhausted SciFact benchmark**: multiple post-hoc extensions have been evaluated on SciFact; validating any future semantic verification stage (NLI) requires a **fresh second dataset**.
-6. **API index mismatch**: `/v1/query` serves `scifact_full` (5,183 docs) with thresholds calibrated on `scifact_abstention` (4,979 docs).
+2. **Component-level vs query-level guarantee & LOCO exchangeability**: Clopper-Pearson PAC-LTT certifies the **component-level** false answer rate $P(\ge 1\text{ false answer in a random unanswerable component}) \le \alpha$ under component exchangeability. Experiment C additionally relies on LOCO virtual unanswerables being exchangeable with naturally unanswerable queries — empirically supported on SciFact by E1 (KS $p = 0.74 / 0.52$) and E2 (real FAR `1.7% / 2.3%`), but not an automatic guarantee under out-of-domain shift.
+3. **Query distribution shift (*claims* vs keywords / open questions)**: SciFact only contains declarative biomedical claims, and retrieval models measure *relevance*, not *answerability*. In `rerank` mode, negations (*better outcomes* vs *poorer prognosis*) still pass with the same abstract; judging entailment vs contradiction belongs to an NLI stage.
+4. **Incomplete BEIR annotations**: unannotated abstracts in the corpus can support or refute a query labeled unanswerable (as documented in `evals/label_noise_audit.json` for queries `213`, `214`, `224`).
+5. **Exhausted SciFact benchmark**: multiple post-hoc extensions (B-extensions and C) have been evaluated on SciFact; validating any future semantic verification stage (NLI) requires a **fresh second dataset** (e.g. SciFact-Open).
+6. **Resolved — API index mismatch**: resolved in Experiment C. All deployed manifests under `calibration/` are calibrated directly on `scifact_full` (5,183 docs) and verified at startup against the live database's `corpus_sha256`, pinned model revisions, CPU device, and exact dense search.
