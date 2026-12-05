@@ -9,6 +9,7 @@ from epoche.schemas import ScoredDocument
 from evals.download_scifact_open import SciFactOpenClaim, SciFactOpenEvidence
 from evals.run_nli_experiment import (
     aggregate_nli_gate,
+    aggregate_two_stage_gate,
     compute_auroc,
     evaluate_scifact_open_gate,
     oracle_coverage_at_far_budget,
@@ -44,6 +45,14 @@ def test_aggregate_nli_gate_modes() -> None:
     assert s_dec == pytest.approx(0.83)
     assert d_dec == "d2"
     assert nli_dec is not None
+
+    rr = {"d1": 0.40, "d2": 0.95, "d3": 0.10}
+    s_rr1, d_rr1, _ = aggregate_two_stage_gate(hits, rr, triplets, top_k=3, mode="rr1_nli")
+    assert d_rr1 == "d2"
+    assert s_rr1 == pytest.approx(0.85)
+    s_prod, d_prod, _ = aggregate_two_stage_gate(hits, rr, triplets, top_k=3, mode="max_prod")
+    assert d_prod == "d2"
+    assert s_prod == pytest.approx(0.95 * 0.85)
 
 
 def test_evaluate_scifact_open_gate_and_veracity() -> None:

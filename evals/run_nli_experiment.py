@@ -106,6 +106,47 @@ NLI_MAX_LENGTH = 512
 DEFAULT_NLI_CANDIDATES = 10
 NLI_SCORE_MODES: tuple[str, ...] = ("nli_top10", "nli_top5", "nli_top10_max_decisive")
 ScoreMode = Literal["answerability", "max_decisive"]
+TwoStageMode = Literal["rr1_nli", "rr1_prod", "max_prod"]
+
+
+def aggregate_two_stage_gate(
+    hits: Sequence[ScoredDocument],
+    rerank_scores: Mapping[str, float],
+    doc_triplets: Mapping[str, NliTriplet],
+    *,
+    top_k: int,
+    mode: TwoStageMode,
+) -> tuple[float, str | None, NliScore | None]:
+    """Post-hoc two-stage relevance + NLI aggregation over ``hits[:top_k]``.
+
+    - ``rr1_nli``: pick the single top-1 passage by cross-encoder rerank score, then return
+      its NLI answerability ``1 - P(neutral)`` (1 NLI pass per query).
+    - ``rr1_prod``: pick top-1 by rerank, return ``rerank_score * (1 - P(neutral))``.
+    - ``max_prod``: pick the passage maximizing ``rerank_score * (1 - P(neutral))``.
+    """
+    pool = hits[:top_k]
+    if not pool:
+        return float("-inf"), None, None
+    if mode in ("rr1_nli", "rr1_prod"):
+        best_doc = max(pool, key=lambda d: (rerank_scores[d.doc_id], d.doc_id))
+        nli = triplet_to_nli_score(doc_triplets[best_doc.doc_id])
+        score = (
+            nli.answerability
+            if mode == "rr1_nli"
+            else rerank_scores[best_doc.doc_id] * nli.answerability
+        )
+        return score, best_doc.doc_id, nli
+    best_score = float("-inf")
+    best_id: str | None = None
+    best_nli: NliScore | None = None
+    for doc in pool:
+        nli = triplet_to_nli_score(doc_triplets[doc.doc_id])
+        val = rerank_scores[doc.doc_id] * nli.answerability
+        if val > best_score:
+            best_score = val
+            best_id = doc.doc_id
+            best_nli = nli
+    return best_score, best_id, best_nli
 
 
 def compute_auroc(pos_scores: Sequence[float], neg_scores: Sequence[float]) -> float | None:
@@ -594,6 +635,87 @@ def _run_scifact_loco_nli(
             "marginal": float(e4["rules"]["marginal"]["tau"]),
         }
 
+    # Post-hoc diagnostic two-stage relevance + NLI gates (reusing committed Experiment C
+    # rerank pair cache — zero extra inference).
+    sf_rerank_key = PairCacheKey(
+        model_name=settings.reranker_model,
+        model_revision=settings.reranker_model_revision,
+        device=settings.inference_device,
+        dtype=RERANKER_DTYPE,
+        max_length=RERANKER_MAX_LENGTH,
+        corpus_sha256=corpus_sha,
+    )
+    sf_rerank_cache = load_pair_cache(pair_cache_path_for(cache_dir, sf_rerank_key), sf_rerank_key)
+    posthoc_two_stage: dict[str, Any] = {}
+    two_stage_modes: tuple[TwoStageMode, ...] = ("rr1_nli", "rr1_prod", "max_prod")
+    if sf_rerank_cache:
+        for ts_mode in two_stage_modes:
+            ans_f: dict[str, float] = {}
+            virt_f: dict[str, float] = {}
+            real_a: dict[str, float] = {}
+            for qid in all_qids:
+                s_a, _, _ = aggregate_two_stage_gate(
+                    lists_full[qid]["rrf_full"],
+                    sf_rerank_cache[qid],
+                    nli_cache[qid],
+                    top_k=nli_candidates,
+                    mode=ts_mode,
+                )
+                s_v, _, _ = aggregate_two_stage_gate(
+                    lists_full[qid]["rrf_virtual"],
+                    sf_rerank_cache[qid],
+                    nli_cache[qid],
+                    top_k=nli_candidates,
+                    mode=ts_mode,
+                )
+                ans_f[qid] = s_a
+                virt_f[qid] = s_v
+            for qid in unans_qids:
+                s_r, _, _ = aggregate_two_stage_gate(
+                    lists_abs[qid]["rrf_full"],
+                    sf_rerank_cache[qid],
+                    nli_cache[qid],
+                    top_k=nli_candidates,
+                    mode=ts_mode,
+                )
+                real_a[qid] = s_r
+
+            ts_test_ans = {qid: ans_f[qid] for qid in test_answerable_qids}
+            e1_ts = _run_e1(virt_f, real_a, removed_comps, query_to_comp)
+            e2_ts = _run_e2(
+                virt_f, real_a, ts_test_ans, removed_comps, query_to_comp, alpha=alpha, delta=delta
+            )
+            e3_ts = _run_e3(
+                virt_f,
+                ans_f,
+                answerable_qids,
+                all_comp_ids,
+                query_to_comp,
+                n_seeds=n_seeds,
+                cal_fraction=cal_fraction,
+                alpha=alpha,
+                delta=delta,
+            )
+            e4_ts, _ = _run_e4(virt_f, ts_test_ans, query_to_comp, alpha=alpha, delta=delta)
+            r_units_ts = component_unit_scores(real_a, query_to_comp)
+            posthoc_two_stage[ts_mode] = {
+                "posthoc_diagnostic": True,
+                "auroc_test_vs_real_queries": compute_auroc(
+                    list(ts_test_ans.values()), list(real_a.values())
+                ),
+                "auroc_test_vs_real_components": compute_auroc(
+                    list(ts_test_ans.values()), list(r_units_ts.values())
+                ),
+                "E1_distribution": e1_ts,
+                "E2_external_validation": e2_ts,
+                "E3_main_protocol": e3_ts,
+                "E4_deployment": e4_ts,
+            }
+            frozen_thresholds[ts_mode] = {
+                "pac_ltt": float(e4_ts["rules"]["pac_ltt"]["tau"]),
+                "marginal": float(e4_ts["rules"]["marginal"]["tau"]),
+            }
+
     # Include Experiment C dense & rerank frozen thresholds and summary for direct comparison
     exp_c_ref: dict[str, Any] = {}
     if exp_c_path.exists():
@@ -628,6 +750,7 @@ def _run_scifact_loco_nli(
             "n_test_answerable": len(test_answerable_qids),
             "baselines_from_experiment_c": exp_c_ref,
             "variants": report_variants,
+            "posthoc_two_stage_diagnostics": posthoc_two_stage,
         },
         frozen_thresholds,
     )
@@ -923,6 +1046,34 @@ def _run_scifact_open_eval(
             "winning_doc": win_d,
             "pool_ids": pool_ids,
             "winning_nli": win_nli,
+        }
+
+    # Post-hoc two-stage relevance + NLI diagnostic variants on SciFact-Open
+    sfo_two_stage: tuple[TwoStageMode, ...] = ("rr1_nli", "rr1_prod", "max_prod")
+    for ts_mode in sfo_two_stage:
+        ts_f: dict[str, float] = {}
+        ts_v: dict[str, float] = {}
+        ts_win_d: dict[str, str | None] = {}
+        ts_win_nli: dict[str, NliScore | None] = {}
+        ts_pool: dict[str, list[str]] = {}
+        for cid in all_cids:
+            s, d_id, nli = aggregate_two_stage_gate(
+                rrf_full[cid], rerank_cache[cid], nli_cache[cid], top_k=nli_candidates, mode=ts_mode
+            )
+            sv, _, _ = aggregate_two_stage_gate(
+                rrf_virt[cid], rerank_cache[cid], nli_cache[cid], top_k=nli_candidates, mode=ts_mode
+            )
+            ts_f[cid] = s
+            ts_v[cid] = sv
+            ts_win_d[cid] = d_id
+            ts_win_nli[cid] = nli
+            ts_pool[cid] = [d.doc_id for d in rrf_full[cid][:nli_candidates]]
+        gate_data[ts_mode] = {
+            "scores": ts_f,
+            "virtual_scores": ts_v,
+            "winning_doc": ts_win_d,
+            "pool_ids": ts_pool,
+            "winning_nli": ts_win_nli,
         }
 
     # D1: Zero-shot transfer from BEIR SciFact frozen thresholds -> SciFact-Open
