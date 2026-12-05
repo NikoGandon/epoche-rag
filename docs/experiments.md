@@ -1,6 +1,6 @@
 # Experimental Results — Épochè (`epoche-rag`)
 
-Complete protocol, 200-seed disjoint partition quantiles, `seed=42` cluster-bootstrap confidence intervals, Experiment C LOCO calibration (572 components on `scifact_full`), label-noise audit, and data checksums for BEIR SciFact.
+Complete protocol, 200-seed disjoint partition quantiles, `seed=42` cluster-bootstrap confidence intervals, Experiment C LOCO calibration (572 components on `scifact_full`), label-noise audit, Experiment D NLI verifier (BEIR SciFact + SciFact-Open blind transfer), and data checksums.
 
 For architectural decisions and negative-result analysis, see [`docs/decisions.md`](decisions.md).
 
@@ -177,11 +177,62 @@ The 25 highest-scoring queries labeled unanswerable in `scifact_abstention` (uni
 
 ---
 
-## 7. Known Limitations
+## 7. Experiment D — NLI Semantic Verifier (BEIR SciFact LOCO + SciFact-Open Blind Transfer)
+
+- **Question**: does a deterministic, non-generative NLI verifier break the ~20–25% coverage ceiling left by retrieval scores in Experiments B and C?
+- **Verifier**: `MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli` (revision `6f5cf0a2…`, trained on MNLI/FEVER/ANLI, never on SciFact), CPU `float32`, premise = abstract, hypothesis = claim, `truncation="only_first"`, labels resolved from `config.id2label` (`src/epoche/nli.py`). Sanity check: query `224` vs doc `952111` → `P(entail) = 0.999`; `213` vs `27054878` → `P(contradict) = 0.994`.
+- **Pre-registered primary gate (`nli_top10`)**, frozen before SciFact-Open was inspected: score $= \max_{d \in \text{RRF top-10}} \big(1 - P(\text{neutral} \mid d, \text{claim})\big)$, PAC-LTT ($\alpha = \delta = 5\%$) on the same 572 LOCO components as Experiment C. Secondary variants (`nli_top5`, `nli_top10_max_decisive`) reuse the same cached 3-class triplets. Three **post-hoc** two-stage diagnostics were added after the results (`rr1_nli`: NLI on the rerank top-1; `rr1_prod`: rerank top-1 score × its NLI answerability; `max_prod`: best rerank × NLI product in the top-10) and are labeled as such in the artifact.
+- **Full artifact**: [`artifacts/experiment_d_nli.json`](../artifacts/experiment_d_nli.json) (`make eval-d`; not part of `make reproduce` because it downloads the 287 MB SciFact-Open archive).
+
+### D-A — BEIR SciFact, Experiment C Protocol (PAC-LTT, 572 LOCO Components, `211` Test Answerable)
+
+| Gate | AUROC *(211 test vs 323 real unans. queries)* | KS $p$ *(virtual vs real)* | E2 real FAR (`/172`) `[95% CI]` | E3 coverage median `[p05, p95]` | E4 deployed coverage |
+|---|---:|---:|---:|---:|---:|
+| `dense_cosine` *(Exp. C)* | 0.699 | 0.74 | 1.7% (3) `[0.4%, 5.0%]` | 13.7% `[9.3%, 18.4%]` | 15.6% (33/211) |
+| `bge-reranker-base` *(Exp. C)* | 0.711 | 0.52 | 2.3% (4) `[0.6%, 5.8%]` | 17.0% `[12.3%, 22.8%]` | **19.0%** (40/211) |
+| **`nli_top10`** *(pre-registered primary)* | **0.597** | 0.073 | 3.5% (6) `[1.3%, 7.4%]` | **6.1%** `[3.4%, 9.4%]` | **7.6%** (16/211) |
+| `nli_top5` | 0.621 | 0.27 | 2.9% (5) `[1.0%, 6.7%]` | 6.4% `[3.6%, 10.0%]` | 8.1% (17/211) |
+| `nli_top10_max_decisive` | 0.597 | **0.041** | 3.5% (6) `[1.3%, 7.4%]` | 5.1% `[2.4%, 7.8%]` | 7.1% (15/211) |
+| `rr1_nli` *(post-hoc)* | 0.678 | 0.78 | 3.5% (6) `[1.3%, 7.4%]` | 8.1% `[4.5%, 12.4%]` | 9.0% (19/211) |
+| `rr1_prod` *(post-hoc)* | 0.717 | 0.98 | 2.3% (4) `[0.6%, 5.8%]` | 17.6% `[12.6%, 25.1%]` | 18.5% (39/211) |
+| `max_prod` *(post-hoc)* | 0.706 | 0.59 | 2.3% (4) `[0.6%, 5.8%]` | 18.0% `[12.8%, 25.0%]` | 18.5% (39/211) |
+
+- **Pre-registered hypothesis rejected on SciFact**: NLI alone separates answerable from unanswerable claims *worse* than retrieval (AUROC `0.60` vs `0.70`), and certified coverage halves (`7.6%` vs `15.6%–19.0%`).
+- **Why — NLI saturation on a dense biomedical corpus**: among the RRF top-10, the verifier almost always finds an abstract it judges decisive. The median `nli_top10` score of the **real unanswerable** claims is already `0.943` (virtual: `0.929`), so the PAC threshold is pushed to `τ = 0.9985`.
+- **LOCO exchangeability is weaker for NLI scores**: KS $p = 0.073$ for `nli_top10` and $p = 0.041$ for `nli_top10_max_decisive` (rejected at 5%), with real unanswerable scores slightly *higher* than virtual ones. Real FAR nonetheless stays under 5% in E2 (`3.5%`, upper CI `7.4%`).
+- **Two-stage (relevance × NLI) adds nothing on SciFact**: `rr1_prod` / `max_prod` deploy at `18.5%`, matching `bge-reranker-base` alone (`19.0%`).
+
+### D-B — SciFact-Open Blind Transfer (Thresholds Frozen on BEIR SciFact, PAC-LTT)
+
+- **Data**: 279 expert claims disjoint from BEIR SciFact IDs (Wadden et al., 2022): **206 answerable**, **73 naturally unanswerable (NEI)** grouped into **61 source-paper clusters**; corpus = the 12,236 pooled candidate abstracts (all evidence documents + hard-negative distractors), ingested as index `scifact_open` with the same pinned stack. One claim (`87`) duplicates a BEIR SciFact claim text; the de-duplicated variant changes no conclusion.
+- **Retrieval on the 206 answerable claims**: dense `nDCG@10 = 0.670`, Hybrid RRF `0.662` (`Recall@100` `0.974` / `0.992`).
+- **Natural-NEI noise band**: an oracle gate with true FAR = 5% would show up to `9.8%` observed cluster FAR (95th percentile on 61 clusters); none of the FARs below are statistically distinguishable from 5%.
+
+| Gate (τ frozen on BEIR SciFact LOCO) | AUROC *(206 ans. vs 73 NEI)* | NEI cluster FAR (`/61`) `[95% CI]` | Coverage (`/206`) | Evidence-grounded coverage¹ | Oracle coverage at ≤5% NEI FAR² |
+|---|---:|---:|---:|---:|---:|
+| `dense_cosine` | 0.673 | **8.2%** (5) `[2.7%, 18.1%]` | 22.3% | 17.5% | 19.9% |
+| `bge-reranker-base` | 0.790 | 4.9% (3) `[1.0%, 13.7%]` | 25.2% | 21.8% | 19.9% |
+| **`nli_top10`** *(primary)* | 0.733 | 0.0% (0) `[0.0%, 5.9%]` | 19.4% | 13.6% | 26.2% |
+| `nli_top5` | 0.768 | 0.0% (0) `[0.0%, 5.9%]` | 19.4% | 13.6% | 24.8% |
+| `rr1_nli` *(post-hoc)* | 0.816 | 0.0% (0) `[0.0%, 5.9%]` | 18.0% | 15.0% | **41.7%** |
+| `rr1_prod` *(post-hoc)* | 0.828 | 6.6% (4) `[1.8%, 15.9%]` | 32.5% | 28.2% | 27.7% |
+| `max_prod` *(post-hoc)* | **0.836** | 6.6% (4) `[1.8%, 15.9%]` | 35.0% | 30.1% | 29.6% |
+
+*¹ Answered **and** the winning passage is an annotated evidence document. ² In-sample threshold chosen on the 61 NEI clusters themselves (3/61 false clusters): an optimistic ceiling, not a deployable result.*
+
+- **Natural NEI behaves differently from synthetic removal**: on SciFact-Open, NLI ranks between dense and rerank (AUROC `0.73` vs `0.67` / `0.79`), and the post-hoc two-stage gates reach the best separability (`0.82–0.84`), with an in-sample ceiling up to `41.7%` coverage at 5% NEI FAR (`rr1_nli`).
+- **Transfer of BEIR-calibrated thresholds is not verified**: the dense PAC threshold shows `8.2%` NEI cluster FAR (`5/61`), above α in point estimate but inside the noise band; NLI-based thresholds transfer conservatively (`0/61`) but at lower coverage.
+- **In-domain recalibration** (LOCO on the 163 answerable-only SciFact-Open components, evaluated on the 73 natural NEI claims, 200 seeds): PAC median coverage `9.5%` (dense), `10.3%` (rerank), `5.7%` (`nli_top10`), `11.6%–11.7%` (`max_prod` / `rr1_prod`) — the small corpus limits the PAC budget again.
+- **Conclusion**: the pre-registered NLI gate does **not** break the ceiling. The only promising signal, relevance-first two-stage verification on natural NEI claims, was found post hoc on the now-consumed SciFact-Open set and needs a pre-registered test on a third dataset.
+
+---
+
+## 8. Known Limitations
 
 1. **Answerable component overlap for learned gates**: **141/211** answerable `test` queries share a connected component with `train` answerable queries. This does **not** affect fixed-score gates (`dense_cosine`, `bge-reranker-base`), whose calibration uses unanswerable components only (`cal ∩ eval = ∅`), nor does it affect unanswerable FAR — but it can make `multisignal_fast` / `multisignal_full` coverage estimates slightly optimistic because their logistic weights are trained on `train` answerables.
 2. **Component-level vs query-level guarantee & LOCO exchangeability**: Clopper-Pearson PAC-LTT certifies the **component-level** false answer rate $P(\ge 1\text{ false answer in a random unanswerable component}) \le \alpha$ under component exchangeability. Experiment C additionally relies on LOCO virtual unanswerables being exchangeable with naturally unanswerable queries — empirically supported on SciFact by E1 (KS $p = 0.74 / 0.52$) and E2 (real FAR `1.7% / 2.3%`), but not an automatic guarantee under out-of-domain shift.
-3. **Query distribution shift (*claims* vs keywords / open questions)**: SciFact only contains declarative biomedical claims, and retrieval models measure *relevance*, not *answerability*. In `rerank` mode, negations (*better outcomes* vs *poorer prognosis*) still pass with the same abstract; judging entailment vs contradiction belongs to an NLI stage.
+3. **Query distribution shift (*claims* vs keywords / open questions)**: SciFact only contains declarative biomedical claims, and retrieval models measure *relevance*, not *answerability*. In `rerank` mode, negations (*better outcomes* vs *poorer prognosis*) still pass with the same abstract. The NLI verifier of Experiment D can label the stance (support vs refute), but as an *answerability* gate it saturates on SciFact (§ 7).
 4. **Incomplete BEIR annotations**: unannotated abstracts in the corpus can support or refute a query labeled unanswerable (as documented in `evals/label_noise_audit.json` for queries `213`, `214`, `224`).
-5. **Exhausted SciFact benchmark**: multiple post-hoc extensions (B-extensions and C) have been evaluated on SciFact; validating any future semantic verification stage (NLI) requires a **fresh second dataset** (e.g. SciFact-Open).
+5. **Exhausted benchmarks**: multiple post-hoc extensions (B-extensions, C, D) have been evaluated on BEIR SciFact, and SciFact-Open has now been used once for Experiment D (including post-hoc two-stage diagnostics). Validating the two-stage relevance × NLI gate requires a **pre-registered test on a third dataset**.
 6. **Resolved — API index mismatch**: resolved in Experiment C. All deployed manifests under `calibration/` are calibrated directly on `scifact_full` (5,183 docs) and verified at startup against the live database's `corpus_sha256`, pinned model revisions, CPU device, and exact dense search.
+7. **Synthetic vs natural unanswerables**: all deployed thresholds are calibrated on synthetic LOCO unanswerables (relevant documents removed). On SciFact-Open's natural NEI claims, the dense PAC threshold shows `8.2%` NEI cluster FAR (`5/61`, CI `[2.7%, 18.1%]`): the guarantee is not verified to transfer to naturally unanswerable claims, and 61 clusters are too few to settle it.

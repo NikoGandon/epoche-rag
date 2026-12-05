@@ -4,12 +4,12 @@
 
 > **ἐποχή** (*épochè*): in Greek skepticism, suspending judgment when evidence is insufficient. **Épochè is the calibrated abstention gate before the G in RAG.**
 
-**TL;DR** — Without an LLM, a retrieval score can certify low-risk abstention on SciFact once calibrated at sufficient sample size, but still hits a ~20–25% coverage ceiling. Calibrating on **572** independent components via Leave-One-Component-Out (LOCO) virtual unanswerables lifts **PAC-certified** ($\alpha = \delta = 5\%$) coverage from **0–4%** (on 115 components) to **15.6%–19.0%** deployed (**13.7%–17.0%** median across 200 seeds), while holding FAR on the 172 real unanswerable components at **1.7%–2.3%** (under the 5% target). Breaking past ~20–25% requires a stronger semantic signal (such as NLI), not more calibration samples.
+**TL;DR** — Without an LLM, a retrieval score can certify low-risk answers on SciFact once calibrated at sufficient sample size, but still hits a ~20–25% coverage ceiling. Calibrating on **572** independent components via Leave-One-Component-Out (LOCO) virtual unanswerables lifts **PAC-certified** ($\alpha = \delta = 5\%$) coverage from **0–4%** (on 115 components) to **15.6%–19.0%** deployed (**13.7%–17.0%** median across 200 seeds), while holding FAR on the 172 real unanswerable components at **1.7%–2.3%** (under the 5% target). More calibration samples do not lift that ceiling, and neither does an off-the-shelf NLI verifier: the pre-registered NLI gate (Experiment D) saturates on SciFact and certifies only **7.6%** coverage.
 
 **How far can a search engine know it cannot answer, without an LLM?**
 On BEIR SciFact (572 connected components of the joint query-document graph, 1,109 queries; 172 really removed unanswerable components + 400 non-removed components, 211 answerable `test` queries):
 - **Experiment B (115 cal / 57 eval real components, 200 seeds)**: empirical thresholds (~5% cal FAR) reach **24.2%–26.5%** median coverage, but 95th-percentile component FAR spikes to **14.0%**; PAC-LTT ($\alpha = \delta = 5\%$) holds p95 FAR at **3.5%–5.3%** but collapses median coverage to **0.0%–4.3%** (caused by `k ≤ 1/115` and a single unannotated-support outlier, query `224`).
-- **Experiment C (572 LOCO virtual components on the served `scifact_full` index, $\alpha = \delta = 5\%$)**: excluding each component's own documents from its candidate pool yields 572 calibration units statistically indistinguishable from the 172 real ones (KS $p = 0.74$ dense, $p = 0.52$ rerank), lifting deployed **PAC-LTT** coverage to **15.6%** (`dense_cosine`) and **19.0%** (`bge-reranker-base`) with **1.7%–2.3%** FAR on the 172 real unanswerable components.
+- **Experiment C (572 LOCO virtual components on the served `scifact_full` index, $\alpha = \delta = 5\%$)**: excluding each component's own documents from its candidate pool yields 572 calibration units that a KS test does not distinguish from the 172 real ones (KS $p = 0.74$ dense, $p = 0.52$ rerank), lifting deployed **PAC-LTT** coverage to **15.6%** (`dense_cosine`) and **19.0%** (`bge-reranker-base`) with **1.7%–2.3%** FAR on the 172 real unanswerable components.
 
 > **Scope of the conformal guarantee**: Clopper-Pearson PAC-LTT bounds the **component-level** false answer rate — $P(\ge 1\text{ false answer in a random unanswerable component}) \le \alpha$ with probability $\ge 1 - \delta$ under component exchangeability (whereas marginal split conformal bounds $\mathbb{E}[\text{FAR}] \le \alpha$ in expectation) — **not** per individual query or under arbitrary out-of-domain shift.
 
@@ -28,13 +28,14 @@ With 572 units, the PAC-vs-marginal gap shrinks to **1 point** in `dense_cosine`
 
 ![Experiment B disjoint FAR vs coverage curve on BEIR SciFact](docs/risk_coverage.png)
 
-*Full Experiment A, B (200-seed 115/57 disjoint sweep, `seed=42` cluster-bootstrap CIs, multi-signal QPP), and Experiment C tables: [`docs/experiments.md`](docs/experiments.md).*
+*Full Experiment A, B (200-seed 115/57 disjoint sweep, `seed=42` cluster-bootstrap CIs, multi-signal QPP), Experiment C, and Experiment D (NLI, SciFact-Open) tables: [`docs/experiments.md`](docs/experiments.md).*
 
 ## Key Findings
 
 - **RRF beats or matches cross-encoders at 110× lower latency**: Hybrid RRF (`pgvector` + `bm25s`, ~8 ms eval) reaches `nDCG@10 = 0.722` (+3.6 pts vs BM25, 95% CI `[+1.5, +5.6]`). `MiniLM-L-6-v2` degrades retrieval (-2.0 pts) and `bge-reranker-base` adds +0.1 pt for ~870 ms.
 - **`pgvector` silent cap pitfall**: HNSW defaults to `hnsw.ef_search = 40`, silently truncating `LIMIT 100` queries to 40 results. Setting `SET LOCAL hnsw.ef_search = max(40, top_k)` lifts dense `Recall@100` by **+3.7 pts** (`0.904 → 0.942`). At SciFact scale (~5k docs), the API now defaults to **exact dense search** (`exact_dense_search=True`) so gate scores are completely independent of the HNSW graph.
-- **Sample size vs retrieval signal (Experiment C)**: LOCO calibration on 572 components on `scifact_full` solves both the small-sample PAC collapse (`0–4% → 15.6%–19.0%` deployed) and the `scifact_abstention` vs `scifact_full` index mismatch. A label-noise audit ([`evals/label_noise_audit.json`](evals/label_noise_audit.json)) traced the old `τ = 0.9544` dense collapse to a single unannotated-support outlier (query `224`), while CPU vs MPS drift is `≤ 3e-6` with zero flipped decisions. Even with 572 units, coverage plateaus at **~20–25%**, pointing to semantic verification (NLI) on a fresh dataset (e.g. SciFact-Open) as the next stage.
+- **Sample size vs retrieval signal (Experiment C)**: LOCO calibration on 572 components on `scifact_full` solves both the small-sample PAC collapse (`0–4% → 15.6%–19.0%` deployed) and the `scifact_abstention` vs `scifact_full` index mismatch. A label-noise audit ([`evals/label_noise_audit.json`](evals/label_noise_audit.json)) traced the old `τ = 0.9544` dense collapse to a single unannotated-support outlier (query `224`), while CPU vs MPS drift is `≤ 3e-6` with zero flipped decisions. Even with 572 units, coverage plateaus at **~20–25%**: the remaining limit is the retrieval signal itself.
+- **NLI does not break the ceiling (Experiment D, pre-registered)**: `DeBERTa-v3-base-mnli-fever-anli` (pinned, CPU, never trained on SciFact) scoring $\max_{\text{top-10}} (1 - P(\text{neutral}))$ separates answerable from unanswerable claims *worse* than retrieval on BEIR SciFact (AUROC `0.60` vs `0.70`) because it finds a "decisive" abstract for almost any biomedical claim (median unanswerable score `0.943`). On SciFact-Open's 73 natural NEI claims, thresholds frozen on BEIR SciFact do not verifiably transfer (dense PAC: `8.2%` NEI cluster FAR, `5/61`, CI `[2.7%, 18.1%]`). Post-hoc rerank-then-NLI gates separate best there (AUROC `0.82–0.84`) but need a pre-registered test on a third dataset. No NLI gate is served by the API.
 - **Fail-closed calibration manifests**: models are pinned to exact Hugging Face commits, default to CPU `float32`, and startup verification (`verify_manifest`) refuses to boot if the served corpus SHA-256, model revision, device, or retrieval settings differ from the loaded `calibration/*.json` manifest (exposed on `GET /v1/calibration`).
 
 ## Example
@@ -88,7 +89,7 @@ make api-rerank  # rerank profile (calibration/rerank.pac_ltt.json, 572-componen
 
 ## Documentation & Related Project
 
-- **Full tables (Exp A, B, C), 200-seed quantiles, label-noise audit, limitations & SHA-256 checksums**: [`docs/experiments.md`](docs/experiments.md)
+- **Full tables (Exp A, B, C, D), 200-seed quantiles, label-noise audit, limitations & SHA-256 checksums**: [`docs/experiments.md`](docs/experiments.md)
 - **Architecture decisions & negative results**: [`docs/decisions.md`](docs/decisions.md)
 - **Related project**: [Mêtis D0](https://github.com/NikoGandon/metis-d0) audits documents with LLM agents whose citations are verified verbatim before any judgment. Épochè handles the step before: deciding, without an LLM, whether enough evidence exists to answer.
 
