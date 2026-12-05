@@ -95,6 +95,20 @@ class GateDecision(StrictModel):
     threshold: float
 
 
+class GuaranteeType(StrEnum):
+    """Statistical guarantee attached to a calibrated gate threshold.
+
+    - ``PAC_LTT``: high-probability guarantee ``P(true FAR > alpha) <= delta``
+      (Learn-then-Test + Clopper-Pearson).
+    - ``MARGINAL``: in-expectation guarantee ``E[true FAR] <= alpha`` (split conformal).
+    - ``EMPIRICAL``: no statistical guarantee (calibration FAR <= alpha only).
+    """
+
+    PAC_LTT = "pac_ltt"
+    MARGINAL = "marginal"
+    EMPIRICAL = "empirical"
+
+
 class QueryRequest(StrictModel):
     """Request payload for POST /v1/query."""
 
