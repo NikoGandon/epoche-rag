@@ -259,8 +259,16 @@ def search_dense(
     *,
     top_k: int = 100,
     ef_search: int | None = None,
+    exact: bool = False,
 ) -> list[ScoredDocument]:
-    """Run cosine-similarity nearest-neighbor search via pgvector HNSW."""
+    """Run cosine-similarity nearest-neighbor search via pgvector.
+
+    ``exact=False`` uses the HNSW index (approximate). ``exact=True`` disables
+    index scans for the query (``SET LOCAL enable_indexscan = off``) and adds a
+    deterministic ``doc_id`` tiebreak, yielding the exact cosine ranking. The
+    connection is not in autocommit, so ``SET LOCAL`` only lasts for the current
+    transaction: it is therefore set explicitly on every call, in both modes.
+    """
     if top_k <= 0:
         raise ValueError(f"top_k must be positive, got {top_k}")
 
@@ -269,8 +277,20 @@ def search_dense(
     # pgvector's default hnsw.ef_search=40 caps HNSW results at 40 rows;
     # ensure ef_search is always at least top_k so LIMIT top_k is honored.
     effective_ef_search = ef_search if ef_search is not None else max(40, top_k)
+    # A second ORDER BY key would prevent HNSW index usage, so it is only
+    # added in exact mode (full scan + sort).
+    order_by = (
+        sql.SQL("ORDER BY embedding <=> %s::vector, doc_id")
+        if exact
+        else sql.SQL("ORDER BY embedding <=> %s::vector")
+    )
 
     with conn.cursor() as cur:
+        cur.execute(
+            sql.SQL("SET LOCAL enable_indexscan = {val}").format(
+                val=sql.SQL("off") if exact else sql.SQL("on")
+            )
+        )
         cur.execute(
             sql.SQL("SET LOCAL hnsw.ef_search = {ef}").format(ef=sql.Literal(effective_ef_search))
         )
@@ -280,10 +300,10 @@ def search_dense(
                 SELECT doc_id, title, text, 1.0 - (embedding <=> %s::vector) AS cosine_similarity
                 FROM {table}
                 WHERE embedding IS NOT NULL
-                ORDER BY embedding <=> %s::vector
+                {order_by}
                 LIMIT %s
                 """
-            ).format(table=table),
+            ).format(table=table, order_by=order_by),
             (vector_param, vector_param, top_k),
         )
         rows = cur.fetchall()

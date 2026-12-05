@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import os
 from collections.abc import Iterator, Sequence
+from typing import Any
 
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
 from epoche.api import RerankerUnavailableError, SearchEngine, create_app
+from epoche.calibration import CalibrationManifest
 from epoche.config import Settings
 from epoche.db import (
     connect,
@@ -342,3 +344,173 @@ def test_rerank_profile_requires_reranker() -> None:
             bm25=Bm25Retriever([]),
             reranker=None,
         )
+
+
+def _make_manifest(settings: Settings, **overrides: Any) -> CalibrationManifest:
+    """Build a calibration manifest aligned with ``settings`` (overridable per test)."""
+    is_rerank = settings.query_profile == QueryProfile.RERANK
+    data: dict[str, Any] = {
+        "profile": settings.query_profile,
+        "gate": "bge_reranker_base_top1" if is_rerank else "dense_cosine_top1",
+        "threshold": 0.5,
+        "guarantee": "pac_ltt",
+        "alpha": 0.05,
+        "delta": 0.05,
+        "calibration_unit": "cluster",
+        "n_units": 10,
+        "false_answers": 0,
+        "protocol": "loco_virtual_v1",
+        "index_name": settings.default_index_name,
+        "corpus_sha256": "ab" * 32,
+        "embedding_model": settings.embedding_model,
+        "embedding_model_revision": settings.embedding_model_revision,
+        "reranker_model": settings.reranker_model if is_rerank else None,
+        "reranker_model_revision": settings.reranker_model_revision if is_rerank else None,
+        "inference_device": settings.inference_device,
+        "exact_dense_search": settings.exact_dense_search,
+        "rrf_k": settings.rrf_k,
+        "retrieval_candidates": settings.retrieval_candidates,
+        "rerank_candidates": settings.rerank_candidates,
+    }
+    data.update(overrides)
+    return CalibrationManifest(**data)
+
+
+def test_active_threshold_defaults_to_profile_threshold_without_manifest() -> None:
+    fast_settings = Settings(query_profile=QueryProfile.FAST)
+    fast_engine = SearchEngine(
+        settings=fast_settings,
+        index_name="dummy",
+        embedder=_FakeEmbedder(),
+        bm25=Bm25Retriever([]),
+    )
+    assert fast_engine.calibration is None
+    assert fast_engine.active_threshold == pytest.approx(fast_settings.fast_abstention_threshold)
+
+    rerank_settings = Settings(query_profile=QueryProfile.RERANK)
+    rerank_engine = SearchEngine(
+        settings=rerank_settings,
+        index_name="dummy",
+        embedder=_FakeEmbedder(),
+        bm25=Bm25Retriever([]),
+        reranker=_FakeReranker(),
+    )
+    assert rerank_engine.active_threshold == pytest.approx(rerank_settings.abstention_threshold)
+
+
+def test_engine_rejects_manifest_with_mismatched_profile() -> None:
+    settings = Settings(query_profile=QueryProfile.FAST)
+    manifest = _make_manifest(settings, profile=QueryProfile.RERANK)
+    with pytest.raises(ValueError, match="profile"):
+        SearchEngine(
+            settings=settings,
+            index_name="dummy",
+            embedder=_FakeEmbedder(),
+            bm25=Bm25Retriever([]),
+            reranker=None,
+            calibration=manifest,
+        )
+
+
+def test_query_uses_manifest_threshold_and_calibration_endpoint() -> None:
+    db_url = os.environ.get("EPOCHE_DATABASE_URL", Settings().database_url)
+    index_name = "test_calib_api"
+    try:
+        conn = connect(db_url)
+    except psycopg.OperationalError as exc:
+        pytest.skip(f"PostgreSQL not reachable at {db_url}: {exc}")
+
+    docs = [
+        Document(
+            doc_id="d1",
+            title="Aspirin fever study",
+            text="Daily aspirin reduces fever and inflammation.",
+        ),
+        Document(
+            doc_id="d2",
+            title="Prion survey",
+            text="Abnormal prion protein prevalence in human appendixes.",
+        ),
+    ]
+
+    drop_index_table(conn, index_name)
+    try:
+        embedder = _FakeEmbedder()
+        ensure_schema(conn, index_name, embedding_dim=embedder.dim)
+        upsert_documents(conn, index_name, docs)
+        index_dense_embeddings(conn, index_name, embedder)
+        conn.close()
+
+        # Profile default 0.05 would answer "quantum gravity" (dense cosine ~0.0995);
+        # the manifest threshold 0.5 must override it.
+        settings = Settings(
+            database_url=db_url,
+            default_index_name=index_name,
+            embedding_dim=embedder.dim,
+            query_profile=QueryProfile.FAST,
+            fast_abstention_threshold=0.05,
+        )
+        manifest = _make_manifest(settings, threshold=0.5)
+        engine = SearchEngine(
+            settings=settings,
+            index_name=index_name,
+            embedder=embedder,
+            bm25=Bm25Retriever(docs),
+            reranker=None,
+            calibration=manifest,
+        )
+        assert engine.active_threshold == pytest.approx(0.5)
+        app = create_app(engine=engine, settings=settings)
+        with TestClient(app) as client:
+            # score ~0.0995: >= 0.05 (default) but < 0.5 (manifest) -> ABSTAINED at τ=0.5
+            resp_abs = client.post("/v1/query", json={"query": "quantum gravity"})
+            assert resp_abs.status_code == 200
+            body_abs = resp_abs.json()
+            assert body_abs["status"] == "ABSTAINED"
+            assert body_abs["threshold"] == pytest.approx(0.5)
+            assert body_abs["passages"] == []
+
+            # score 1.0 >= 0.5 -> ANSWERABLE, still reporting the manifest threshold
+            resp_ok = client.post("/v1/query", json={"query": "aspirin fever", "top_k": 2})
+            assert resp_ok.status_code == 200
+            body_ok = resp_ok.json()
+            assert body_ok["status"] == "ANSWERABLE"
+            assert body_ok["threshold"] == pytest.approx(0.5)
+            assert body_ok["passages"][0]["doc_id"] == "d1"
+
+            # GET /v1/calibration returns the active manifest
+            resp_cal = client.get("/v1/calibration")
+            assert resp_cal.status_code == 200
+            cal = resp_cal.json()
+            assert cal["threshold"] == pytest.approx(0.5)
+            assert cal["profile"] == "fast"
+            assert cal["gate"] == "dense_cosine_top1"
+            assert cal["index_name"] == index_name
+            assert cal["corpus_sha256"] == "ab" * 32
+        engine.close()
+
+        # Without a manifest: 404 on /v1/calibration and the profile default τ applies
+        plain_engine = SearchEngine(
+            settings=settings,
+            index_name=index_name,
+            embedder=embedder,
+            bm25=Bm25Retriever(docs),
+            reranker=None,
+        )
+        assert plain_engine.calibration is None
+        assert plain_engine.active_threshold == pytest.approx(0.05)
+        plain_app = create_app(engine=plain_engine, settings=settings)
+        with TestClient(plain_app) as client:
+            resp_cal = client.get("/v1/calibration")
+            assert resp_cal.status_code == 404
+            assert resp_cal.json() == {"detail": "No calibration manifest loaded"}
+
+            resp_abs = client.post("/v1/query", json={"query": "quantum gravity"})
+            assert resp_abs.status_code == 200
+            body_abs = resp_abs.json()
+            assert body_abs["status"] == "ANSWERABLE"
+            assert body_abs["threshold"] == pytest.approx(0.05)
+        plain_engine.close()
+    finally:
+        with connect(db_url) as cleanup_conn:
+            drop_index_table(cleanup_conn, index_name)
