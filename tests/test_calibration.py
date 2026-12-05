@@ -173,3 +173,25 @@ def test_score_cache_corpus_hash_matches_calibration_hash() -> None:
     ]
     assert compute_corpus_hash(docs) == compute_corpus_sha256(docs)
     assert compute_corpus_hash(list(reversed(docs))) == compute_corpus_sha256(docs)
+
+
+@pytest.mark.parametrize(
+    ("filename", "profile"),
+    [
+        ("fast.pac_ltt.json", QueryProfile.FAST),
+        ("fast.marginal.json", QueryProfile.FAST),
+        ("rerank.pac_ltt.json", QueryProfile.RERANK),
+        ("rerank.marginal.json", QueryProfile.RERANK),
+    ],
+)
+def test_committed_manifests_match_default_settings(
+    filename: str, profile: QueryProfile
+) -> None:
+    repo_root = Path(__file__).resolve().parent.parent
+    manifest = load_manifest(repo_root / "calibration" / filename)
+    settings = Settings(query_profile=profile)
+    verify_manifest(manifest, settings=settings, corpus_sha256=manifest.corpus_sha256)
+    if filename == "fast.pac_ltt.json":
+        assert settings.fast_abstention_threshold == pytest.approx(manifest.threshold)
+    elif filename == "rerank.pac_ltt.json":
+        assert settings.abstention_threshold == pytest.approx(manifest.threshold)

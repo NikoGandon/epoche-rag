@@ -36,9 +36,9 @@ plot:
 	uv run python -m evals.plot_risk_coverage
 
 api:
-	uv run uvicorn epoche.api:app --host 127.0.0.1 --port 8000
+	EPOCHE_CALIBRATION_MANIFEST_PATH=calibration/fast.pac_ltt.json uv run uvicorn epoche.api:app --host 127.0.0.1 --port 8000
 
 api-rerank:
-	EPOCHE_QUERY_PROFILE=rerank uv run uvicorn epoche.api:app --host 127.0.0.1 --port 8000
+	EPOCHE_QUERY_PROFILE=rerank EPOCHE_CALIBRATION_MANIFEST_PATH=calibration/rerank.pac_ltt.json uv run uvicorn epoche.api:app --host 127.0.0.1 --port 8000
 
 reproduce: sync up check eval-a eval-b eval-b-ext eval-c plot
