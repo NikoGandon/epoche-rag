@@ -71,7 +71,11 @@ def test_load_manifest_round_trip(tmp_path: Path) -> None:
 
 def test_manifest_validation_constraints() -> None:
     settings = Settings()
-    assert _coherent_manifest(settings, delta=None).delta is None
+    assert _coherent_manifest(settings, guarantee="marginal", delta=None).delta is None
+    with pytest.raises(ValidationError, match="delta is required"):
+        _coherent_manifest(settings, delta=None)
+    with pytest.raises(ValidationError):
+        _coherent_manifest(settings, threshold=float("nan"))
     with pytest.raises(ValidationError):
         _coherent_manifest(settings, alpha=1.5)
     with pytest.raises(ValidationError):

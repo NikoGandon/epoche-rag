@@ -9,10 +9,10 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from epoche.config import Settings
-from epoche.schemas import Document, QueryProfile, StrictModel
+from epoche.schemas import Document, GuaranteeType, QueryProfile, StrictModel
 
 
 class CalibrationManifest(StrictModel):
@@ -21,8 +21,8 @@ class CalibrationManifest(StrictModel):
     schema_version: Literal[1] = 1
     profile: QueryProfile
     gate: str  # e.g. "dense_cosine_top1", "bge_reranker_base_top1"
-    threshold: float
-    guarantee: Literal["pac_ltt", "marginal", "empirical"]
+    threshold: float = Field(allow_inf_nan=False)
+    guarantee: GuaranteeType
     alpha: float = Field(gt=0.0, lt=1.0)
     delta: float | None = Field(default=None, gt=0.0, lt=1.0)
     calibration_unit: str  # "cluster" | "query"
@@ -40,6 +40,12 @@ class CalibrationManifest(StrictModel):
     rrf_k: int
     retrieval_candidates: int
     rerank_candidates: int
+
+    @model_validator(mode="after")
+    def _pac_requires_delta(self) -> CalibrationManifest:
+        if self.guarantee == GuaranteeType.PAC_LTT and self.delta is None:
+            raise ValueError("delta is required when guarantee is 'pac_ltt'")
+        return self
 
 
 def compute_corpus_sha256(documents: Sequence[Document]) -> str:

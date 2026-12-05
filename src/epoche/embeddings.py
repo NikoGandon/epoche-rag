@@ -234,8 +234,8 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--device",
         type=str,
-        default=None,
-        help="Torch device override (mps, cuda, cpu). Defaults to auto-detection.",
+        default=settings.inference_device,
+        help="Torch device (default: EPOCHE_INFERENCE_DEVICE, cpu for reproducible scores).",
     )
     parser.add_argument(
         "--batch-size",
@@ -259,6 +259,7 @@ def main() -> None:
         query_prefix=settings.bge_query_prefix,
         device=args.device,
         batch_size=args.batch_size,
+        revision=settings.embedding_model_revision,
     )
     t0 = time.perf_counter()
     with connect(args.database_url) as conn:
