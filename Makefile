@@ -1,4 +1,4 @@
-.PHONY: up down sync check test eval-a eval-b eval-b-ext eval-c eval-d plot api api-rerank reproduce
+.PHONY: up down sync check test eval-a eval-b eval-b-ext eval-c eval-d eval-e plot api api-rerank reproduce
 
 up:
 	docker compose up -d --wait
@@ -37,6 +37,12 @@ eval-d:
 	uv run python -m epoche.db --corpus data/scifact_open/corpus_candidates_beir.jsonl --index scifact_open
 	uv run python -m epoche.embeddings --index scifact_open
 	uv run python -m evals.run_nli_experiment
+
+eval-e:
+	uv run python -m evals.download_climate_fever
+	uv run python -m epoche.db --corpus data/climate_fever/corpus_beir.jsonl --index climate_fever
+	uv run python -m epoche.embeddings --index climate_fever
+	uv run python -m evals.run_climate_fever_experiment
 
 plot:
 	uv run python -m evals.plot_risk_coverage
