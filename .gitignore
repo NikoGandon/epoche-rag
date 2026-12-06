@@ -10,7 +10,7 @@ dist/
 build/
 
 # Data & caches (downloaded / generated locally; experiment JSON reports in artifacts/ are tracked)
-data/
+/data
 artifacts/*
 !artifacts/experiment_*.json
 !artifacts/score_cache/

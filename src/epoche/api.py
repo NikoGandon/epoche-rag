@@ -12,6 +12,12 @@ from typing import Any, TypeVar
 import psycopg
 from fastapi import FastAPI, HTTPException
 
+from epoche.calibration import (
+    CalibrationManifest,
+    compute_corpus_sha256,
+    load_manifest,
+    verify_manifest,
+)
 from epoche.config import Settings
 from epoche.db import connect, count_documents, fetch_all_documents
 from epoche.embeddings import BgeEmbedder, DenseRetriever, Embedder
@@ -50,20 +56,41 @@ class SearchEngine:
         embedder: Embedder,
         bm25: Bm25Retriever,
         reranker: Reranker | None = None,
+        calibration: CalibrationManifest | None = None,
     ) -> None:
         if settings.query_profile == QueryProfile.RERANK and reranker is None:
             raise ValueError("A reranker must be provided when query_profile='rerank'.")
+        if calibration is not None and calibration.profile != settings.query_profile:
+            raise ValueError(
+                f"Calibration manifest profile {calibration.profile!r} does not match "
+                f"settings.query_profile {settings.query_profile!r}."
+            )
         self._settings = settings
         self._index_name = index_name
         self._embedder = embedder
         self._bm25 = bm25
         self._reranker = reranker
+        self._calibration = calibration
         # FastAPI runs sync endpoints in a thread pool; PyStemmer (BM25) and the
         # torch models are not guaranteed thread-safe, so inference is serialized.
         self._inference_lock = threading.Lock()
         # Persistent psycopg connection reused across requests (auto-reconnecting).
         self._db_lock = threading.Lock()
         self._conn: psycopg.Connection[Any] | None = None
+
+    @property
+    def calibration(self) -> CalibrationManifest | None:
+        """Active calibration manifest, or ``None`` when serving profile defaults."""
+        return self._calibration
+
+    @property
+    def active_threshold(self) -> float:
+        """Threshold applied by /v1/query: the manifest's, else the profile default."""
+        if self._calibration is not None:
+            return self._calibration.threshold
+        if self._settings.query_profile == QueryProfile.FAST:
+            return self._settings.fast_abstention_threshold
+        return self._settings.abstention_threshold
 
     @classmethod
     def from_settings(cls, settings: Settings | None = None) -> SearchEngine:
@@ -72,21 +99,40 @@ class SearchEngine:
         embedder = BgeEmbedder(
             model_name=cfg.embedding_model,
             query_prefix=cfg.bge_query_prefix,
+            device=cfg.inference_device,
+            revision=cfg.embedding_model_revision,
         )
         reranker: Reranker | None = (
-            CrossEncoderReranker(model_name=cfg.reranker_model)
+            CrossEncoderReranker(
+                model_name=cfg.reranker_model,
+                device=cfg.inference_device,
+                revision=cfg.reranker_model_revision,
+            )
             if cfg.query_profile == QueryProfile.RERANK
             else None
         )
         with connect(cfg.database_url) as conn:
             docs = fetch_all_documents(conn, cfg.default_index_name)
         bm25 = Bm25Retriever(docs)
+
+        calibration: CalibrationManifest | None = None
+        if cfg.calibration_manifest_path is not None:
+            manifest = load_manifest(cfg.calibration_manifest_path)
+            # Refuse to start if τ was not calibrated with the served corpus/models/device.
+            verify_manifest(
+                manifest,
+                settings=cfg,
+                corpus_sha256=compute_corpus_sha256(docs),
+            )
+            calibration = manifest
+
         return cls(
             settings=cfg,
             index_name=cfg.default_index_name,
             embedder=embedder,
             bm25=bm25,
             reranker=reranker,
+            calibration=calibration,
         )
 
     def _get_conn_unlocked(self) -> psycopg.Connection[Any]:
@@ -131,6 +177,15 @@ class SearchEngine:
         with self._inference_lock:
             return self._query_unlocked(request)
 
+    def _dense_retriever(self, conn: psycopg.Connection[Any]) -> DenseRetriever:
+        """Dense retriever configured with the settings' exact-search flag."""
+        return DenseRetriever(
+            conn,
+            self._index_name,
+            self._embedder,
+            exact=self._settings.exact_dense_search,
+        )
+
     def _search_unlocked(self, request: SearchRequest) -> SearchResponse:
         t_start = time.perf_counter()
         embedding_ms: float | None = None
@@ -158,14 +213,14 @@ class SearchEngine:
 
         if effective_mode == SearchMode.DENSE:
             results, embedding_ms, dense_ms = self._run_db(
-                lambda conn: DenseRetriever(conn, self._index_name, self._embedder)
+                lambda conn: self._dense_retriever(conn)
                 .search_with_timings(request.query, top_k=request.top_k)
             )
         elif effective_mode == SearchMode.BM25:
             results, bm25_ms = self._bm25.search_with_timing(request.query, top_k=request.top_k)
         else:
             dense_hits, embedding_ms, dense_ms = self._run_db(
-                lambda conn: DenseRetriever(conn, self._index_name, self._embedder)
+                lambda conn: self._dense_retriever(conn)
                 .search_with_timings(request.query, top_k=candidates_k)
             )
             bm25_hits, bm25_ms = self._bm25.search_with_timing(request.query, top_k=candidates_k)
@@ -208,7 +263,7 @@ class SearchEngine:
         candidates_k = self._settings.retrieval_candidates
 
         dense_hits, embedding_ms, dense_ms = self._run_db(
-            lambda conn: DenseRetriever(conn, self._index_name, self._embedder)
+            lambda conn: self._dense_retriever(conn)
             .search_with_timings(request.query, top_k=candidates_k)
         )
         bm25_hits, bm25_ms = self._bm25.search_with_timing(request.query, top_k=candidates_k)
@@ -224,7 +279,7 @@ class SearchEngine:
         rerank_ms: float | None = None
         if self._settings.query_profile == QueryProfile.FAST:
             t_g0 = time.perf_counter()
-            decision = decide(dense_hits, threshold=self._settings.fast_abstention_threshold)
+            decision = decide(dense_hits, threshold=self.active_threshold)
             gate_ms = (time.perf_counter() - t_g0) * 1000.0
             ranked_passages = fused_top
         else:
@@ -234,7 +289,11 @@ class SearchEngine:
                 )
             reranked_top, rerank_ms = self._reranker.rerank_with_timing(request.query, fused_top)
             t_g0 = time.perf_counter()
-            decision = decide(reranked_top, threshold=self._settings.abstention_threshold)
+            # The gate must see exactly the candidate pool it was calibrated on (RRF top
+            # `rerank_candidates`), whatever `top_k` the client asked for.
+            gate_ids = {d.doc_id for d in fused_top[: self._settings.rerank_candidates]}
+            gate_pool = [d for d in reranked_top if d.doc_id in gate_ids]
+            decision = decide(gate_pool, threshold=self.active_threshold)
             gate_ms = (time.perf_counter() - t_g0) * 1000.0
             ranked_passages = reranked_top
 
@@ -309,6 +368,13 @@ def create_app(
     @app.post("/v1/query", response_model=QueryResponse)
     def query(payload: QueryRequest) -> QueryResponse:
         return _get_engine().query(payload)
+
+    @app.get("/v1/calibration", response_model=CalibrationManifest)
+    def get_calibration() -> CalibrationManifest:
+        manifest = _get_engine().calibration
+        if manifest is None:
+            raise HTTPException(status_code=404, detail="No calibration manifest loaded")
+        return manifest
 
     return app
 

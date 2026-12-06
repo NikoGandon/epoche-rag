@@ -1,4 +1,4 @@
-"""Non-LLM calibrated abstention gates (empirical, conformal LTT, and multi-signal logistic)."""
+"""Non-LLM calibrated abstention gates (empirical, split conformal, conformal LTT, and logistic)."""
 
 from __future__ import annotations
 
@@ -7,11 +7,17 @@ from collections.abc import Mapping, Sequence
 
 from pydantic import Field
 
-from epoche.schemas import DecisionStatus, GateDecision, ScoredDocument, StrictModel
+from epoche.schemas import (
+    DecisionStatus,
+    GateDecision,
+    GuaranteeType,
+    ScoredDocument,
+    StrictModel,
+)
 
 
 class ConformalCalibrationResult(StrictModel):
-    """Result of Learn-then-Test / Clopper-Pearson finite-sample FAR calibration."""
+    """Result of finite-sample FAR calibration (PAC Learn-then-Test or marginal split conformal)."""
 
     threshold: float
     empirical_far: float = Field(ge=0.0, le=1.0)
@@ -24,6 +30,9 @@ class ConformalCalibrationResult(StrictModel):
     certified: bool
     calibration_unit: str = "query"
     n_queries: int | None = Field(default=None, ge=1)
+    guarantee: GuaranteeType = GuaranteeType.PAC_LTT
+    marginal_far_bound: float | None = Field(default=None, ge=0.0, le=1.0)
+    violation_probability: float | None = Field(default=None, ge=0.0, le=1.0)
 
 
 class LogisticGateModel(StrictModel):
@@ -170,6 +179,32 @@ def clopper_pearson_upper(k: int, n: int, *, delta: float = 0.05) -> float:
     return hi
 
 
+def _aggregate_units(
+    unanswerable_scores: Sequence[float],
+    cluster_ids: Sequence[str] | None,
+) -> tuple[list[float], str]:
+    """Aggregate query scores into independent calibration units.
+
+    Without ``cluster_ids``, each query is its own unit (label ``"query"``). With
+    ``cluster_ids``, each connected component is one unit whose score is the max of
+    its queries' scores (label ``"cluster"``).
+    """
+    n_queries = len(unanswerable_scores)
+    if cluster_ids is not None:
+        if len(cluster_ids) != n_queries:
+            raise ValueError(
+                f"cluster_ids length ({len(cluster_ids)}) must match "
+                f"unanswerable_scores length ({n_queries})"
+            )
+        cluster_max: dict[str, float] = {}
+        for cid, score in zip(cluster_ids, unanswerable_scores, strict=True):
+            s = float(score)
+            if cid not in cluster_max or s > cluster_max[cid]:
+                cluster_max[cid] = s
+        return list(cluster_max.values()), "cluster"
+    return [float(s) for s in unanswerable_scores], "query"
+
+
 def calibrate_threshold_conformal(
     unanswerable_scores: Sequence[float],
     *,
@@ -205,22 +240,7 @@ def calibrate_threshold_conformal(
         raise ValueError(f"num_hypotheses must be >= 1, got {num_hypotheses}")
 
     n_queries = len(unanswerable_scores)
-    if cluster_ids is not None:
-        if len(cluster_ids) != n_queries:
-            raise ValueError(
-                f"cluster_ids length ({len(cluster_ids)}) must match "
-                f"unanswerable_scores length ({n_queries})"
-            )
-        cluster_max: dict[str, float] = {}
-        for cid, score in zip(cluster_ids, unanswerable_scores, strict=True):
-            s = float(score)
-            if cid not in cluster_max or s > cluster_max[cid]:
-                cluster_max[cid] = s
-        unit_scores = list(cluster_max.values())
-        unit_label = "cluster"
-    else:
-        unit_scores = [float(s) for s in unanswerable_scores]
-        unit_label = "query"
+    unit_scores, unit_label = _aggregate_units(unanswerable_scores, cluster_ids)
 
     n = len(unit_scores)
     eff_delta = delta / num_hypotheses
@@ -257,7 +277,108 @@ def calibrate_threshold_conformal(
         certified=certified,
         calibration_unit=unit_label,
         n_queries=n_queries,
+        guarantee=GuaranteeType.PAC_LTT,
+        marginal_far_bound=(best_k + 1) / (n + 1),
+        violation_probability=None,
     )
+
+
+def calibrate_threshold_split_conformal(
+    unanswerable_scores: Sequence[float],
+    *,
+    cluster_ids: Sequence[str] | None = None,
+    max_false_answer_rate: float = 0.05,
+    report_delta: float = 0.05,
+) -> ConformalCalibrationResult:
+    """Split conformal calibration with a marginal (in-expectation) FAR guarantee.
+
+    Unlike :func:`calibrate_threshold_conformal`, which gives a high-probability PAC
+    guarantee ``P(true FAR > alpha) <= delta``, this sets the threshold just above the
+    ``l``-th smallest calibration unit score with ``l = ceil((n + 1)(1 - alpha))``, which
+    guarantees ``E[true FAR] <= alpha`` in expectation over the calibration draw
+    (classical split conformal). ``clopper_pearson_ucb`` is reported only as an
+    informative PAC bound on this threshold, and ``violation_probability`` is the exact
+    probability (over the calibration draw, continuous scores) that the true FAR of the
+    chosen threshold exceeds ``alpha``.
+    """
+    if not unanswerable_scores:
+        raise ValueError("unanswerable_scores must not be empty")
+    if not (0.0 < max_false_answer_rate < 1.0):
+        raise ValueError(
+            f"max_false_answer_rate must be in (0, 1), got {max_false_answer_rate}"
+        )
+    if not (0.0 < report_delta < 1.0):
+        raise ValueError(f"report_delta must be in (0, 1), got {report_delta}")
+
+    n_queries = len(unanswerable_scores)
+    unit_scores, unit_label = _aggregate_units(unanswerable_scores, cluster_ids)
+
+    n = len(unit_scores)
+    alpha = max_false_answer_rate
+    # Robust to floating-point rounding: n=19, alpha=0.05 -> (20 * 0.95) must give l=19
+    order = max(1, math.ceil((n + 1) * (1.0 - alpha) - 1e-12))
+
+    if order > n:
+        # Cannot guarantee FAR <= alpha with n units: abstain on everything
+        return ConformalCalibrationResult(
+            threshold=math.inf,
+            empirical_far=0.0,
+            clopper_pearson_ucb=clopper_pearson_upper(0, n, delta=report_delta),
+            alpha=alpha,
+            delta=report_delta,
+            num_hypotheses=1,
+            n_calibration=n,
+            false_answers=0,
+            certified=False,
+            calibration_unit=unit_label,
+            n_queries=n_queries,
+            guarantee=GuaranteeType.MARGINAL,
+            marginal_far_bound=1.0 / (n + 1),
+            violation_probability=None,
+        )
+
+    s_l = sorted(unit_scores)[order - 1]
+    # Decision rule is "answer iff score >= threshold": the next float above s_(l)
+    # answers exactly the units strictly above s_(l) (<= n - l of them)
+    threshold = math.nextafter(s_l, math.inf)
+    false_answers = sum(1 for s in unit_scores if s >= threshold)
+
+    return ConformalCalibrationResult(
+        threshold=threshold,
+        empirical_far=false_answers / n,
+        clopper_pearson_ucb=clopper_pearson_upper(false_answers, n, delta=report_delta),
+        alpha=alpha,
+        delta=report_delta,
+        num_hypotheses=1,
+        n_calibration=n,
+        false_answers=false_answers,
+        certified=True,
+        calibration_unit=unit_label,
+        n_queries=n_queries,
+        guarantee=GuaranteeType.MARGINAL,
+        marginal_far_bound=(false_answers + 1) / (n + 1),
+        violation_probability=_binomial_cdf(n - order, n, alpha),
+    )
+
+
+def oracle_far_quantile(n_units: int, *, true_far: float, quantile: float = 0.95) -> float:
+    """Evaluation-noise band of a perfectly calibrated gate: ``k / n_units``.
+
+    ``k`` is the smallest integer with ``P(Bin(n_units, true_far) <= k) >= quantile``:
+    the FAR observed at the ``quantile``-th centile when evaluating, on ``n_units``
+    independent units, a gate whose true FAR is exactly ``true_far``.
+    """
+    if n_units < 1:
+        raise ValueError(f"n_units must be >= 1, got {n_units}")
+    if not (0.0 <= true_far <= 1.0):
+        raise ValueError(f"true_far must be in [0, 1], got {true_far}")
+    if not (0.0 < quantile < 1.0):
+        raise ValueError(f"quantile must be in (0, 1), got {quantile}")
+
+    for k in range(n_units + 1):
+        if _binomial_cdf(k, n_units, true_far) >= quantile:
+            return k / n_units
+    return 1.0
 
 
 def extract_gate_features(

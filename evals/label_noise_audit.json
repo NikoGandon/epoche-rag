@@ -1,0 +1,167 @@
+{
+ "description": "Label-noise audit of SciFact queries labeled unanswerable in scifact_abstention: the 25 highest-scoring ones (top-15 by exact dense cosine and top-15 by bge-reranker-base). Each was judged against its best retrieved, unannotated abstract (title + first 1800 chars). The judge was an LLM (Claude Sonnet) with strict SUPPORTS/REFUTES criteria, and the high-confidence cases were spot-checked by a second model. This is a post-hoc sensitivity aid, not a relabeling of the benchmark.",
+ "verdict_scale": [
+  "SUPPORTS",
+  "REFUTES",
+  "RELATED_ONLY",
+  "UNRELATED"
+ ],
+ "sensitivity_exclusion_rule": "Exclude query_ids with verdict in {SUPPORTS, REFUTES} and confidence == high",
+ "items": [
+  {
+   "query_id": "54",
+   "verdict": "RELATED_ONLY",
+   "confidence": "medium",
+   "best_doc_id": "3973445"
+  },
+  {
+   "query_id": "55",
+   "verdict": "RELATED_ONLY",
+   "confidence": "medium",
+   "best_doc_id": "3973445"
+  },
+  {
+   "query_id": "70",
+   "verdict": "UNRELATED",
+   "confidence": "medium",
+   "best_doc_id": "31624828"
+  },
+  {
+   "query_id": "93",
+   "verdict": "RELATED_ONLY",
+   "confidence": "medium",
+   "best_doc_id": "4399311"
+  },
+  {
+   "query_id": "159",
+   "verdict": "RELATED_ONLY",
+   "confidence": "low",
+   "best_doc_id": "17088791"
+  },
+  {
+   "query_id": "213",
+   "verdict": "REFUTES",
+   "confidence": "high",
+   "best_doc_id": "27054878"
+  },
+  {
+   "query_id": "214",
+   "verdict": "SUPPORTS",
+   "confidence": "high",
+   "best_doc_id": "27054878"
+  },
+  {
+   "query_id": "224",
+   "verdict": "SUPPORTS",
+   "confidence": "high",
+   "best_doc_id": "952111"
+  },
+  {
+   "query_id": "225",
+   "verdict": "RELATED_ONLY",
+   "confidence": "low",
+   "best_doc_id": "952111"
+  },
+  {
+   "query_id": "226",
+   "verdict": "RELATED_ONLY",
+   "confidence": "medium",
+   "best_doc_id": "3727986"
+  },
+  {
+   "query_id": "253",
+   "verdict": "RELATED_ONLY",
+   "confidence": "medium",
+   "best_doc_id": "42441846"
+  },
+  {
+   "query_id": "254",
+   "verdict": "RELATED_ONLY",
+   "confidence": "medium",
+   "best_doc_id": "42441846"
+  },
+  {
+   "query_id": "274",
+   "verdict": "RELATED_ONLY",
+   "confidence": "low",
+   "best_doc_id": "5114940"
+  },
+  {
+   "query_id": "298",
+   "verdict": "SUPPORTS",
+   "confidence": "medium",
+   "best_doc_id": "25439264"
+  },
+  {
+   "query_id": "385",
+   "verdict": "SUPPORTS",
+   "confidence": "medium",
+   "best_doc_id": "1032372"
+  },
+  {
+   "query_id": "423",
+   "verdict": "RELATED_ONLY",
+   "confidence": "low",
+   "best_doc_id": "2829179"
+  },
+  {
+   "query_id": "569",
+   "verdict": "RELATED_ONLY",
+   "confidence": "low",
+   "best_doc_id": "3155731"
+  },
+  {
+   "query_id": "667",
+   "verdict": "SUPPORTS",
+   "confidence": "medium",
+   "best_doc_id": "5979056"
+  },
+  {
+   "query_id": "791",
+   "verdict": "SUPPORTS",
+   "confidence": "low",
+   "best_doc_id": "17930286"
+  },
+  {
+   "query_id": "845",
+   "verdict": "RELATED_ONLY",
+   "confidence": "high",
+   "best_doc_id": "9878167"
+  },
+  {
+   "query_id": "952",
+   "verdict": "RELATED_ONLY",
+   "confidence": "medium",
+   "best_doc_id": "31229233"
+  },
+  {
+   "query_id": "953",
+   "verdict": "RELATED_ONLY",
+   "confidence": "medium",
+   "best_doc_id": "31229233"
+  },
+  {
+   "query_id": "954",
+   "verdict": "RELATED_ONLY",
+   "confidence": "medium",
+   "best_doc_id": "31229233"
+  },
+  {
+   "query_id": "1132",
+   "verdict": "RELATED_ONLY",
+   "confidence": "low",
+   "best_doc_id": "6936141"
+  },
+  {
+   "query_id": "1332",
+   "verdict": "RELATED_ONLY",
+   "confidence": "low",
+   "best_doc_id": "9334631"
+  }
+ ],
+ "high_confidence_label_noise": [
+  "213",
+  "214",
+  "224"
+ ]
+}

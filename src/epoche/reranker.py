@@ -86,6 +86,7 @@ class CrossEncoderReranker:
         model_name: str = "cross-encoder/ms-marco-MiniLM-L-6-v2",
         *,
         device: str | None = None,
+        revision: str | None = None,
         batch_size: int = 32,
         max_length: int = 512,
     ) -> None:
@@ -93,16 +94,23 @@ class CrossEncoderReranker:
 
         self._model_name = model_name
         self._device = resolve_device(device)
+        self._revision = revision
         self._batch_size = batch_size
         self._model = CrossEncoder(
             model_name,
             device=self._device,
+            revision=revision,
             max_length=max_length,
         )
 
     @property
     def model_name(self) -> str:
         return self._model_name
+
+    @property
+    def revision(self) -> str | None:
+        """Pinned Hugging Face commit SHA, or ``None`` when unpinned."""
+        return self._revision
 
     @property
     def device(self) -> str:

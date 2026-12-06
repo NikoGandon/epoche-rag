@@ -66,6 +66,7 @@ class BgeEmbedder:
         *,
         query_prefix: str = "Represent this sentence for searching relevant passages: ",
         device: str | None = None,
+        revision: str | None = None,
         batch_size: int = 64,
     ) -> None:
         from sentence_transformers import SentenceTransformer
@@ -73,8 +74,9 @@ class BgeEmbedder:
         self._model_name = model_name
         self._query_prefix = query_prefix
         self._device = resolve_device(device)
+        self._revision = revision
         self._batch_size = batch_size
-        self._model = SentenceTransformer(model_name, device=self._device)
+        self._model = SentenceTransformer(model_name, device=self._device, revision=revision)
         dim = self._model.get_embedding_dimension()
         if dim is None:
             raise ValueError(f"Could not determine embedding dimension for {model_name!r}")
@@ -83,6 +85,11 @@ class BgeEmbedder:
     @property
     def model_name(self) -> str:
         return self._model_name
+
+    @property
+    def revision(self) -> str | None:
+        """Pinned Hugging Face commit SHA, or ``None`` when unpinned."""
+        return self._revision
 
     @property
     def query_prefix(self) -> str:
@@ -126,7 +133,12 @@ class BgeEmbedder:
 
 
 class DenseRetriever:
-    """Dense pgvector HNSW retriever backed by an injectable Embedder."""
+    """Dense pgvector retriever backed by an injectable Embedder.
+
+    ``exact=True`` forces a full exact cosine scan (no HNSW index) with a
+    deterministic ``doc_id`` tiebreak, so gate scores do not depend on the
+    approximate graph.
+    """
 
     def __init__(
         self,
@@ -135,11 +147,13 @@ class DenseRetriever:
         embedder: Embedder,
         *,
         ef_search: int | None = None,
+        exact: bool = False,
     ) -> None:
         self._conn = conn
         self._index_name = index_name
         self._embedder = embedder
         self._ef_search = ef_search
+        self._exact = exact
 
     def search_with_timings(
         self,
@@ -157,6 +171,7 @@ class DenseRetriever:
             query_vec,
             top_k=top_k,
             ef_search=self._ef_search,
+            exact=self._exact,
         )
         t2 = time.perf_counter()
         return hits, (t1 - t0) * 1000.0, (t2 - t1) * 1000.0
@@ -219,8 +234,8 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--device",
         type=str,
-        default=None,
-        help="Torch device override (mps, cuda, cpu). Defaults to auto-detection.",
+        default=settings.inference_device,
+        help="Torch device (default: EPOCHE_INFERENCE_DEVICE, cpu for reproducible scores).",
     )
     parser.add_argument(
         "--batch-size",
@@ -244,6 +259,7 @@ def main() -> None:
         query_prefix=settings.bge_query_prefix,
         device=args.device,
         batch_size=args.batch_size,
+        revision=settings.embedding_model_revision,
     )
     t0 = time.perf_counter()
     with connect(args.database_url) as conn:
