@@ -124,4 +124,38 @@ Sur les 300 requêtes de test (top-20 RRF reclassé, complété par les rangs 21
   - Le NLI se place entre dense et rerank (AUROC `0,73` contre `0,67` / `0,79`).
   - Les portes à deux étages a posteriori séparent le mieux (`0,82–0,84`).
   - Le seuil dense PAC atteint `8,2 %` de FAR sur les grappes NEI (`5/61`, IC `[2,7 % ; 18,1 %]`), au-dessus de α en estimation ponctuelle mais dans la bande de bruit (`9,8 %` sur 61 grappes). Le transfert de la garantie des questions sans réponse synthétiques aux NEI naturels n'est donc **pas vérifié**.
-- **Décision** : aucune porte NLI n'est servie par l'API. Les profils `fast` et `rerank` restent calibrés comme en Expérience C. La seule piste prometteuse, vérifier d'abord la pertinence puis la prise de position (rerank top-1 → NLI), a été trouvée a posteriori sur un SciFact-Open désormais consommé : elle exige un test pré-enregistré sur un **troisième** jeu de données.
+- **Décision** : aucune porte NLI n'est servie par l'API. Les profils `fast` et `rerank` restent calibrés comme en Expérience C. La seule piste prometteuse, vérifier d'abord la pertinence puis la prise de position (rerank top-1 → NLI), a été trouvée a posteriori sur un SciFact-Open désormais consommé : elle exige un test pré-enregistré sur un **troisième** jeu de données. Ce test (Expérience E, §10) l'a **réfutée**.
+
+---
+
+## 10. Expérience E : confirmation pré-enregistrée de la porte rerank → NLI sur CLIMATE-FEVER (réfutée)
+
+- **Pourquoi cette expérience** : la seule piste positive de l'Expérience D (vérifier d'abord la pertinence avec `bge-reranker-base`, puis la prise de position avec le NLI sur le top-1) avait été trouvée **a posteriori** sur SciFact-Open. Il fallait la confirmer ou la réfuter sur des données neuves, sans pouvoir ajuster quoi que ce soit après coup.
+- **Pré-enregistrement d'abord** : [`docs/preregistration_experiment_e.md`](preregistration_experiment_e.md), commité (`1669799`) **avant** tout calcul de score.
+  - Il fige le jeu de données, les unités d'indépendance et les deux portes co-primaires (`rr1_prod`, `rr1_nli`, formules copiées de `evals/run_nli_experiment.py`).
+  - Il fige aussi les seuils PAC-LTT gelés sur les 572 composantes LOCO de BEIR SciFact (α = δ = 5 %), les métriques, et la règle CONFIRMÉE / RÉFUTÉE / NON CONCLUANTE, calculée par le code.
+  - L'expérience a été exécutée **une seule fois** (`make eval-e`, arbre propre) ; l'artefact enregistre le hash du pré-enregistrement.
+- **Choix du jeu de données : CLIMATE-FEVER** :
+  - **Pourquoi lui** : c'est le seul candidat qui combine des claims NEI naturels au niveau du claim (474, dont les 5 phrases annotées sont toutes `NOT_ENOUGH_INFO`) et assez d'unités indépendantes : 209 composantes claim–phrase, bande oracle `16/209 = 7,66 %`, écart de FAR détectable `+4,6 pts`.
+  - **Candidats écartés** :
+    - HealthVer (licence CC BY 4.0) n'a que 46 unités NEI, avec un écart détectable de `+11,7 pts`, moins puissant que SciFact-Open.
+    - Check-COVID a un NEI défini au niveau de la phrase : chaque claim NEI est le double d'un claim avec réponse sur le même résumé.
+    - COVID-Fact n'a pas de classe NEI.
+    - ClimateCheck est en accès restreint.
+  - **Licence** : CLIMATE-FEVER n'en déclare aucune explicitement. Les données sont donc téléchargées à l'exécution (commit épinglé, SHA-256 vérifié) et jamais commitées ; les artefacts ne contiennent que des identifiants et des scores.
+- **Résultat : réfutée** :
+  - Les deux portes à deux étages séparent les claims avec et sans réponse **significativement moins bien** que le rerank seul :
+    - `rr1_prod` : AUROC `0,606` contre `0,658`, ΔAUROC `−0,051`, IC 97,5 % `[−0,089 ; −0,013]` ;
+    - `rr1_nli` : `0,562`, ΔAUROC `−0,095`, IC 97,5 % `[−0,141 ; −0,049]` ;
+    - elles font aussi moins bien que le dense (`0,667`).
+  - Elles restent sûres (FAR NEI `1,9 %` et `2,4 %`, vérifiés sous 5 %), mais en ne répondant qu'à `6,2 %` et `4,6 %` des claims avec réponse, sous le plancher pré-enregistré de 10 %.
+  - Toutes les analyses secondaires (autres unités, sans `DISPUTED`, seuils marginaux, AUROC par unité) vont dans le même sens.
+  - Le signal de SciFact-Open ne se reproduit pas : il s'inverse. C'est pourtant le terrain le plus favorable au NLI, entraîné sur des prémisses Wikipédia (FEVER).
+- **Ce qui est confirmé, en revanche : le transfert des seuils PAC** :
+  - Aux seuils PAC-LTT gelés sur SciFact, les quatre portes restent dans la bande de bruit sur les NEI naturels : dense `1,0 %`, rerank `6,7 %` (`p = 0,17`), `rr1_prod` `1,9 %`, `rr1_nli` `2,4 %`.
+  - Le seuil *marginal* du rerank, lui, sort de la bande (`8,6 %`, `p = 0,018`). Sous changement de domaine, la marge de PAC-LTT est ce qui préserve la garantie.
+- **Observation a posteriori (non pré-enregistrée)** : parmi les 43 claims à étiquette unique auxquels `rr1_nli` répond, 39 sont des `REFUTES` (taux de base 253/907). Sur ce corpus, le NLI « prend position » presque uniquement par contradiction.
+- **Décision** :
+  - Aucune porte NLI, ni à un ni à deux étages, n'est servie par l'API. Les profils `fast` (dense) et `rerank` restent inchangés, avec leurs fiches PAC-LTT de l'Expérience C.
+  - La piste « vérificateur NLI prêt à l'emploi comme porte d'abstention » est close.
+  - Toute nouvelle idée de porte exigera son propre pré-enregistrement et un jeu de données neuf, puisque CLIMATE-FEVER est désormais consommé.

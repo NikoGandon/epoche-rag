@@ -1,6 +1,6 @@
 # Experimental Results — Épochè (`epoche-rag`)
 
-Complete protocol, 200-seed disjoint partition quantiles, `seed=42` cluster-bootstrap confidence intervals, Experiment C LOCO calibration (572 components on `scifact_full`), label-noise audit, Experiment D NLI verifier (BEIR SciFact + SciFact-Open blind transfer), and data checksums.
+Complete protocol, 200-seed disjoint partition quantiles, `seed=42` cluster-bootstrap confidence intervals, Experiment C LOCO calibration (572 components on `scifact_full`), label-noise audit, Experiment D NLI verifier (BEIR SciFact + SciFact-Open blind transfer), Experiment E pre-registered confirmation test of the two-stage rerank → NLI gate on CLIMATE-FEVER, and data checksums.
 
 For architectural decisions and negative-result analysis, see [`docs/decisions.md`](decisions.md).
 
@@ -223,16 +223,94 @@ The 25 highest-scoring queries labeled unanswerable in `scifact_abstention` (uni
 - **Natural NEI behaves differently from synthetic removal**: on SciFact-Open, NLI ranks between dense and rerank (AUROC `0.73` vs `0.67` / `0.79`), and the post-hoc two-stage gates reach the best separability (`0.82–0.84`), with an in-sample ceiling up to `41.7%` coverage at 5% NEI FAR (`rr1_nli`).
 - **Transfer of BEIR-calibrated thresholds is not verified**: the dense PAC threshold shows `8.2%` NEI cluster FAR (`5/61`), above α in point estimate but inside the noise band; NLI-based thresholds transfer conservatively (`0/61`) but at lower coverage.
 - **In-domain recalibration** (LOCO on the 163 answerable-only SciFact-Open components, evaluated on the 73 natural NEI claims, 200 seeds): PAC median coverage `9.5%` (dense), `10.3%` (rerank), `5.7%` (`nli_top10`), `11.6%–11.7%` (`max_prod` / `rr1_prod`) — the small corpus limits the PAC budget again.
-- **Conclusion**: the pre-registered NLI gate does **not** break the ceiling. The only promising signal, relevance-first two-stage verification on natural NEI claims, was found post hoc on the now-consumed SciFact-Open set and needs a pre-registered test on a third dataset.
+- **Conclusion**: the pre-registered NLI gate does **not** break the ceiling. The only promising signal, relevance-first two-stage verification on natural NEI claims, was found post hoc on the now-consumed SciFact-Open set and needed a pre-registered test on a third dataset. That test (Experiment E, §8) **refuted** it.
 
 ---
 
-## 8. Known Limitations
+## 8. Experiment E — Pre-Registered Confirmation of the Two-Stage Rerank → NLI Gate (CLIMATE-FEVER)
+
+- **Question**: does the two-stage gate, where `bge-reranker-base` picks the top-1 passage and DeBERTa NLI then checks whether it takes a position, beat rerank alone on a third dataset not derived from SciFact? Experiment D found this gate only post hoc, on SciFact-Open (§7, D-B).
+- **Pre-registration**: [`docs/preregistration_experiment_e.md`](preregistration_experiment_e.md), committed as **`1669799`** before any CLIMATE-FEVER score was computed. The experiment ran **once** (`make eval-e`, clean tree, `n_boot = 10,000`, `seed = 0`), and the artifact records that hash.
+  - **Gates**: two co-primary gates, `rr1_prod` = rerank(d\*) × (1 − P(neutral | d\*)) and `rr1_nli` = 1 − P(neutral | d\*), where d\* is the rerank top-1 within RRF top-10. The formulas are copied from `evals/run_nli_experiment.py`. Baselines: `dense` and `rerank`.
+  - **Thresholds**: PAC-LTT (α = δ = 5 %) τ frozen on the 572 BEIR SciFact LOCO components, read from `artifacts/experiment_d_nli.json` and checked for exact equality. No CLIMATE-FEVER data touches a threshold.
+- **Dataset**: CLIMATE-FEVER (Diggelmann et al., 2020), pinned commit `03de616`, SHA-256 `8a4b9032…`.
+  - **Claims**: 1,535 real-world climate claims. 1,061 are answerable (654 `SUPPORTS`, 253 `REFUTES`, 154 `DISPUTED`) and **474 are natural NEI**: all 5 annotated Wikipedia sentences are `NOT_ENOUGH_INFO`.
+  - **Corpus**: the 5,240 unique annotated sentences, indexed as `climate_fever` (`corpus_sha256 = 442d5ef5…`) with the same pinned CPU stack.
+  - **Units**: NEI units are the connected components of the claim–sentence graph, giving **209 units** (deliberately conservative; one unit holds 253 NEI claims). Oracle band: **16/209 = 7.66 %**. Minimum detectable FAR gap: **+4.6 pts** at 80 % power.
+  - **Why this dataset**: it was chosen over HealthVer (46 NEI units, MDE +11.7 pts), Check-COVID (its NEI is sentence-level: every NEI claim duplicates an answerable one), COVID-Fact (no NEI class) and ClimateCheck (gated).
+  - **Licence**: the authors state no explicit licence, so the text is downloaded at run time and never committed. Artifacts hold only ids and scores.
+- **Full artifact**: [`artifacts/experiment_e_climate_fever.json`](../artifacts/experiment_e_climate_fever.json); pair caches `pairs__bge-reranker-base__95d57b8f637d.json` (30,700 pairs) and `nli_pairs__DeBERTa-v3-base-mnli-fever-anli__bcc1549a2d10.json` (15,350 pairs). `make eval-e` is not part of `make reproduce`.
+- **Retrieval** on the 1,061 answerable claims (gold = `SUPPORTS`/`REFUTES` sentences): dense `nDCG@10 = 0.400`, Hybrid RRF `0.431` (`Recall@100` `0.845` / `0.872`).
+
+### E-A — Primary Metrics (τ Frozen on BEIR SciFact, PAC-LTT)
+
+| Gate | AUROC *(1,061 ans. vs 474 NEI)* | NEI unit FAR (`/209`) `[95% CI]` | One-sided $p$ *(H0: FAR ≤ 5 %)* | Coverage (`/1,061`) | Evidence-grounded coverage¹ | ΔAUROC vs `rerank` `[97.5% CI]` |
+|---|---:|---:|---:|---:|---:|---:|
+| `dense_cosine` | **0.667** | 1.0% (2) `[0.1%, 3.4%]` | 1.00 | 10.3% (109) | 5.9% | — |
+| `bge-reranker-base` | 0.658 | 6.7% (14) `[3.7%, 11.0%]` | 0.17 | **18.1%** (192) | 8.8% | — |
+| **`rr1_prod`** *(co-primary)* | 0.606 | 1.9% (4) `[0.5%, 4.8%]` | 0.99 | 6.2% (66) | 4.0% | **−0.051** `[−0.089, −0.013]` |
+| **`rr1_nli`** *(co-primary)* | 0.562 | 2.4% (5) `[0.8%, 5.5%]` | 0.98 | 4.6% (49) | 2.2% | **−0.095** `[−0.141, −0.049]` |
+
+*¹ Answered **and** the winning passage is an annotated `SUPPORTS`/`REFUTES` sentence.*
+
+### E-B — Pre-Registered Decision Rule
+
+| Criterion (§7 of the pre-registration) | `rr1_prod` | `rr1_nli` |
+|---|---|---|
+| **S1** safety transfer: false NEI units ≤ 16 (oracle band) | ✅ 4/209, and FAR ≤ α **verified** (Clopper–Pearson upper bound ≤ 5 %, i.e. k ≤ 5) | ✅ 5/209, verified |
+| **S2** ΔAUROC vs rerank, 97.5 % CI lower bound > 0 | ❌ `[−0.089, −0.013]` | ❌ `[−0.141, −0.049]` |
+| **S3** coverage ≥ 10 % and ≥ rerank − 5 pts (rerank passes S1 at 18.1 %) | ❌ 6.2 % | ❌ 4.6 % |
+| Refutation clause: S1 fails **or** the ΔAUROC CI lies entirely below 0 | met (CI < 0) | met (CI < 0) |
+
+**Verdict (computed by code): `REFUTED`.** The two-stage rerank → NLI gate is **not confirmed**. On CLIMATE-FEVER both variants rank answerable vs NEI claims *significantly worse* than rerank alone. 99.9 % and 100 % of bootstrap replicates have ΔAUROC ≤ 0.
+
+### E-C — Pre-Registered Secondary Analyses (Descriptive; Cannot Change the Verdict)
+
+| Analysis | `dense_cosine` | `bge-reranker-base` | `rr1_prod` | `rr1_nli` |
+|---|---:|---:|---:|---:|
+| NEI query-level FAR (`/474`) | 1.7% (8) | 6.1% (29) | 1.1% (5) | 1.7% (8) |
+| NEI FAR, `U_nei` units (`/271`, band 20) | 0.7% (2) | 7.0% (19) | 1.8% (5) | 1.8% (5) |
+| NEI FAR, one unit per claim (`/474`, band 32) | 1.7% (8) | 6.1% (29) | 1.1% (5) | 1.7% (8) |
+| Coverage / AUROC without `DISPUTED` (`/907`) | 10.4% / 0.667 | 18.7% / 0.655 | 6.3% / 0.605 | 4.7% / 0.563 |
+| Frozen **marginal** τ: NEI unit FAR (`/209`) · coverage | 1.0% (2) · 11.2% | **8.6% (18)**, above band, $p = 0.018$ · 25.3% | 3.3% (7) · 9.5% | 2.9% (6) · 6.4% |
+| Unit-level AUROC (ans. vs 209 NEI unit maxima) | 0.741 | 0.706 | 0.666 | 0.587 |
+| ΔAUROC vs `dense` `[95% CI]` | — | — | −0.061 `[−0.095, −0.025]` | −0.105 `[−0.144, −0.065]` |
+| In-sample oracle coverage at ≤ 5 % NEI unit FAR² | 21.4% | 13.3% | 10.9% | 9.2% |
+
+*² Threshold chosen on the 209 NEI units themselves (10/209 false units): an optimistic ceiling, not a deployable result.*
+
+- **Every secondary analysis agrees with the verdict.** No unit definition, answerable set, threshold rule or AUROC level puts a two-stage gate ahead of `rerank` or `dense`.
+
+### E-D — Interpretation
+
+- **The post-hoc SciFact-Open signal does not replicate; it reverses.** On SciFact-Open the two-stage gates had the best AUROC (`0.82–0.84` vs `0.79` for rerank). On CLIMATE-FEVER they have the worst (`0.56–0.61` vs `0.66–0.67`). This was the case where the NLI gates should have had the edge: the verifier was trained on FEVER-NLI, whose premises are Wikipedia sentences (pre-registration §9). Two explanations fit: post-hoc selection on a small, consumed set (61 clusters), or an effect specific to biomedical abstracts. This experiment cannot tell them apart, but either way the gate does not generalise.
+- **The SciFact-frozen PAC thresholds transfer safely to natural NEI claims, for every gate.**
+  - At the frozen PAC-LTT τ, all four gates stay within the 7.66 % noise band on 209 units.
+  - `dense`, `rr1_prod` and `rr1_nli` are even **verified** below α (k ≤ 5).
+  - `rerank` (6.7 %, $p = 0.17$) is compatible with 5 % but not verified.
+  - The *marginal* rerank threshold does exceed the band (8.6 %, $p = 0.018$). Under domain shift, PAC-LTT's extra margin is what keeps the guarantee.
+- **Safety, but no utility, for the two-stage gates**: they reach their low FAR by answering only 4.6–6.2 % of answerable claims, below the pre-registered 10 % floor. `dense` and `rerank` answer 10.3 % and 18.1 % at the same or acceptable risk.
+- *Post hoc (not pre-registered)*: among the 43 single-label claims that `rr1_nli` answers, **39 are gold `REFUTES`** (base rate 253/907). It verifies with 95 % stance accuracy, but almost only by contradiction. On CLIMATE-FEVER, NLI "takes a position" mainly against contrarian claims and stays neutral on most supported ones, which weakens it as a general answerability signal.
+- **Limits**:
+  - NEI is defined only against each claim's 5 annotated sentences. Other sentences in the pooled corpus may support an NEI claim, which inflates every gate's FAR.
+  - The S2 bootstrap treats claims as independent within each label. The unit-level AUROC gives the same ordering.
+  - Wikipedia single-sentence passages differ in genre from SciFact abstracts.
+
+#### Deviations from the Pre-Registration
+
+- **None** in data, units, gates, thresholds, metrics or decision rule.
+- **Clarification**: gates are computed from the pair-cache values as persisted, with NLI probabilities rounded to 6 decimals. That is the representation the SciFact thresholds were frozen from (e.g. `τ_rr1_nli = 0.997333`).
+- **MDE precision**: the pre-registration's MDE values (+4.7 / +4.1 / +3.0 pts) were computed on a `5e-4` grid. Exact bisection gives +4.63 / +4.04 / +2.91 pts. No rule depends on them.
+- **Added run guards**, which change no analysis: the runner aborts on any mismatch in the inference stack, dataset counts, corpus hash or frozen thresholds, and refuses to overwrite an existing artifact.
+
+---
+
+## 9. Known Limitations
 
 1. **Answerable component overlap for learned gates**: **141/211** answerable `test` queries share a connected component with `train` answerable queries. This does **not** affect fixed-score gates (`dense_cosine`, `bge-reranker-base`), whose calibration uses unanswerable components only (`cal ∩ eval = ∅`), nor does it affect unanswerable FAR — but it can make `multisignal_fast` / `multisignal_full` coverage estimates slightly optimistic because their logistic weights are trained on `train` answerables.
 2. **Component-level vs query-level guarantee & LOCO exchangeability**: Clopper-Pearson PAC-LTT certifies the **component-level** false answer rate $P(\ge 1\text{ false answer in a random unanswerable component}) \le \alpha$ under component exchangeability. Experiment C additionally relies on LOCO virtual unanswerables being exchangeable with naturally unanswerable queries — empirically supported on SciFact by E1 (KS $p = 0.74 / 0.52$) and E2 (real FAR `1.7% / 2.3%`), but not an automatic guarantee under out-of-domain shift.
 3. **Query distribution shift (*claims* vs keywords / open questions)**: SciFact only contains declarative biomedical claims, and retrieval models measure *relevance*, not *answerability*. In `rerank` mode, negations (*better outcomes* vs *poorer prognosis*) still pass with the same abstract. The NLI verifier of Experiment D can label the stance (support vs refute), but as an *answerability* gate it saturates on SciFact (§ 7).
 4. **Incomplete BEIR annotations**: unannotated abstracts in the corpus can support or refute a query labeled unanswerable (as documented in `evals/label_noise_audit.json` for queries `213`, `214`, `224`).
-5. **Exhausted benchmarks**: multiple post-hoc extensions (B-extensions, C, D) have been evaluated on BEIR SciFact, and SciFact-Open has now been used once for Experiment D (including post-hoc two-stage diagnostics). Validating the two-stage relevance × NLI gate requires a **pre-registered test on a third dataset**.
+5. **Exhausted benchmarks**: multiple post-hoc extensions (B-extensions, C, D) have been evaluated on BEIR SciFact, and SciFact-Open has been used once for Experiment D (including post-hoc two-stage diagnostics). CLIMATE-FEVER has now been used once for the pre-registered Experiment E, which **refuted** the two-stage relevance × NLI gate (§8). Any new gate idea needs its own pre-registration and a fresh dataset.
 6. **Resolved — API index mismatch**: resolved in Experiment C. All deployed manifests under `calibration/` are calibrated directly on `scifact_full` (5,183 docs) and verified at startup against the live database's `corpus_sha256`, pinned model revisions, CPU device, and exact dense search.
-7. **Synthetic vs natural unanswerables**: all deployed thresholds are calibrated on synthetic LOCO unanswerables (relevant documents removed). On SciFact-Open's natural NEI claims, the dense PAC threshold shows `8.2%` NEI cluster FAR (`5/61`, CI `[2.7%, 18.1%]`): the guarantee is not verified to transfer to naturally unanswerable claims, and 61 clusters are too few to settle it.
+7. **Synthetic vs natural unanswerables**: all deployed thresholds are calibrated on synthetic LOCO unanswerables (relevant documents removed). On SciFact-Open's natural NEI claims, the dense PAC threshold shows `8.2%` NEI cluster FAR (`5/61`, CI `[2.7%, 18.1%]`): the guarantee is not verified to transfer to naturally unanswerable claims, and 61 clusters are too few to settle it. On CLIMATE-FEVER's 474 natural NEI claims (209 units, Experiment E), the frozen PAC thresholds stay inside the noise band for all four gates (dense `1.0%`, rerank `6.7%` CI `[3.7%, 11.0%]`), and dense is verified below 5 %. Two natural-NEI datasets therefore support the transfer, but rerank's FAR is still not verified below α, and the frozen *marginal* rerank threshold exceeds the band there (`8.6%`).
